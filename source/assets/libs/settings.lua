@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.915,
+	Version = 0.916,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -58,6 +58,7 @@ local doesDirExist = System.doesDirExist
 local createDirectory = System.createDirectory
 local installApp = System.installApp
 local launchApp = System.launchApp
+local checkInstalledApp = CheckInstalledApp
 local removeDirectory = RemoveDirectory
 
 local is_app_updating = false
@@ -107,7 +108,6 @@ local function UpdateApp()
 				DestPath = "ux0:data/noboru/NOBORU",
 				Path = "NOBORU.vpk",
 				OnComplete = function()
-					deleteFile("ux0:data/noboru/NOBORU.vpk")
 					if not doesFileExist("ux0:data/noboru/NOBORU/eboot.bin") or not doesFileExist("ux0:data/noboru/NOBORU/sce_sys/param.sfo") then
 						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 						is_app_updating = false
@@ -118,10 +118,21 @@ local function UpdateApp()
 					createDirectory("ux0:data/noboru/pkg/sce_sys")
 					copyFile("app0:updater/eboot.bin", "ux0:data/noboru/pkg/eboot.bin")
 					copyFile("app0:updater/param.sfo", "ux0:data/noboru/pkg/sce_sys/param.sfo")
-					installApp("ux0:data/noboru/pkg")
-					removeDirectory("ux0:data/noboru/pkg")
-					launchApp("NOBORUPDT")
+					local installed, installError = pcall(installApp, "ux0:data/noboru/pkg")
+					if not installed or not checkInstalledApp("NOBORUPDT") then
+						Console.error("Updater installation failed: " .. tostring(installError))
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+						is_app_updating = false
+						return
+					end
+					Console.write("Updater installed, launching NOBORUPDT")
+					local launched, launchError = pcall(launchApp, "NOBORUPDT")
 					is_app_updating = false
+					if not launched then
+						Console.error("Updater launch failed: " .. tostring(launchError))
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+						is_app_updating = false
+					end
 				end
 			}
 		)
@@ -593,7 +604,7 @@ SettingsFunctions = {
 							end
 						end
 						if not asset then
-							Console.error("Update check: invalid release or missing VPK")
+							Console.error("Update check: invalid release or missing VPK (" .. #content .. " bytes)")
 							Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 							return
 						end

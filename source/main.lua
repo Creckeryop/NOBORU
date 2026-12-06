@@ -46,6 +46,7 @@ package = nil
 require = nil
 RemoveDirectory = nil
 CopyFile = nil
+CheckInstalledApp = nil
 
 System = {
 	getLanguage = System.getLanguage,

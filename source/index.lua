@@ -48,6 +48,7 @@ if System.checkApp("NOBORUPDT") then
 	removeDirectory("ux0:data/noboru/NOBORU")
 end
 
+CheckInstalledApp = System.checkApp
 System.removeApp = nil
 System.checkApp = nil
 
