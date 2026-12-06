@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.914,
+	Version = 0.915,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -61,6 +61,7 @@ local launchApp = System.launchApp
 local removeDirectory = RemoveDirectory
 
 local is_app_updating = false
+local lastVpkBytes
 
 ---@return boolean
 ---Gives true if app is updating
@@ -84,7 +85,7 @@ local function UpdateApp()
 	local notify = Notifications ~= nil
 	if doesFileExist("ux0:data/noboru/NOBORU.vpk") then
 		local fh = openFile("ux0:data/noboru/NOBORU.vpk", FREAD)
-		if sizeFile(fh) < 1000 then
+		if sizeFile(fh) < 1000 or (lastVpkBytes and sizeFile(fh) ~= lastVpkBytes) or readFile(fh, 4) ~= "PK" .. string.char(3, 4) then
 			closeFile(fh)
 			deleteFile("ux0:data/noboru/NOBORU.vpk")
 			if notify then
@@ -107,6 +108,11 @@ local function UpdateApp()
 				Path = "NOBORU.vpk",
 				OnComplete = function()
 					deleteFile("ux0:data/noboru/NOBORU.vpk")
+					if not doesFileExist("ux0:data/noboru/NOBORU/eboot.bin") or not doesFileExist("ux0:data/noboru/NOBORU/sce_sys/param.sfo") then
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+						is_app_updating = false
+						return
+					end
 					removeDirectory("ux0:data/noboru/pkg")
 					createDirectory("ux0:data/noboru/pkg")
 					createDirectory("ux0:data/noboru/pkg/sce_sys")
@@ -572,39 +578,35 @@ SettingsFunctions = {
 					Index = "string",
 					OnComplete = function()
 						local content = file.string or ""
-						local tag = content:match('"tag_name"%s*:%s*"v?([0-9.]+)"')
-
-						if tag == nil then
+						local release = Json.decode(content)
+						local latestVersion = type(release) == "table" and tonumber((release.tag_name or ""):match("^v?([0-9.]+)$"))
+						local asset
+						if latestVersion and type(release.assets) == "table" then
+							for _, candidate in ipairs(release.assets) do
+								if type(candidate.name) == "string" and candidate.name:lower():match("%.vpk$") and
+									type(candidate.browser_download_url) == "string" and
+									candidate.browser_download_url:match("^https://github%.com/ChaviAlmeida/NOBORU/releases/download/") and
+									tonumber(candidate.size) and candidate.size > 1000 then
+									asset = candidate
+									break
+								end
+							end
+						end
+						if not asset then
+							Console.error("Update check: invalid release or missing VPK")
+							Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 							return
 						end
-
-						local latestVersion = tonumber(tag)
-						if latestVersion == nil then
-							return
-						end
-
-						local vpkLink = content:match('"browser_download_url"%s*:%s*"(https://[^"]-%.vpk)"')
-						local vpkSize = content:match('"name"%s*:%s*"[^"]-%.vpk".-"size"%s*:%s*(%d+)')
-
-						if vpkLink then
-							lastVpkLink = vpkLink
-							if vpkSize then
-								local sizeMB = tonumber(vpkSize) / (1024 * 1024)
-								lastVpkSize = string.format("%.2f MB", sizeMB)
-							else
-								lastVpkSize = "NaN"
-							end
-							settings.LateVersion = latestVersion or settings.LateVersion
-							local body = content:match('"body"%s*:%s*"(.-)"')
-							if body then
-								changesText = body:gsub("\\r\\n", "\n"):gsub("\\n", "\n"):gsub("\\t", " "):gsub("\\(.)", "%1"):gsub("^%s+", ""):gsub("%s+$", "") or ""
-							else
-								changesText = ""
-							end
-							if settings.LateVersion and settings.Version and tonumber(settings.LateVersion) > tonumber(settings.Version) then
-								Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. settings.LateVersion .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
-								Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. settings.LateVersion)
-							end
+						lastVpkLink = asset.browser_download_url
+						lastVpkBytes = asset.size
+						lastVpkSize = string.format("%.2f MB", asset.size / (1024 * 1024))
+						settings.LateVersion = latestVersion
+						changesText = type(release.body) == "string" and release.body or ""
+						if latestVersion > settings.Version then
+							Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. latestVersion .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
+							Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. latestVersion)
+						else
+							Notifications.push(Language[settings.Language].SETTINGS.LatestVersion .. latestVersion)
 						end
 					end
 				}

@@ -8,7 +8,7 @@ Application for PlayStation Vita to read manga or comics<br>
 <br>
 ![Screenshots](/res/screenshots.gif)
 ## Features
-* Bundled MangaDex, MangaPill and Weeb Central catalogs
+* Bundled MangaPill and Weeb Central catalogs
 * Build-in self-updater, so you don't need to download new version at VitaDB or GitHub
 * Manga / Comics reader
 * Manga / Comics downloading
@@ -25,11 +25,11 @@ Application for PlayStation Vita to read manga or comics<br>
 
 ## Catalogs in version 0.912
 
-MangaDex uses the preferred catalog language to filter titles by available translations and to filter chapters. Spanish includes both Spain and Latin America. MangaPill is listed under English and the multilingual view. The interface language is a separate setting.
+MangaPill and Weeb Central provide English catalogs. The interface language and preferred catalog language are separate settings.
 
 The catalogs are included in the VPK. Weeb Central lists recent series and supports the chapters shown on each series page. Its complete chapter list may be blocked by the site. Press Triangle in the Catalogs tab to reload them. The old `ux0:data/noboru/parsers/` directory is left on disk. For a catalog you installed yourself, copy its Lua file to `ux0:data/noboru/custom-parsers/` and reload the catalogs. MangaSee was retired after its move to Weeb Central, so its old adapter is absent from this release. Library entries and downloaded chapters use the existing storage layout.
 
-The reader uses JPEG and PNG files from these online catalogs. MangaDex tries a compatible data-saver image first and falls back to the original image when the smaller version uses another format. This package uses the existing Vita executable.
+The reader uses JPEG and PNG files from these online catalogs. This package uses the existing Vita executable.
 
 Report catalog issues in [this fork](https://github.com/ChaviAlmeida/NOBORU/issues) with the language, title, chapter, and page that failed.
 ## Table of Contents
