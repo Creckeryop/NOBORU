@@ -60,13 +60,14 @@ function Cache.addManga(manga, chapters)
 		if chapters then
 			Cache.saveChapters(manga, chapters)
 		end
-		if manga.ParserID ~= "IMPORTED" then
+		if manga.ParserID ~= "IMPORTED" and manga.ImageLink ~= "" then
 			Threads.insertTask(
 				tostring(manga) .. "coverDownload",
 				{
 					Type = "FileDownload",
 					Path = "cache/" .. key .. "/cover.image",
-					Link = manga.ImageLink
+					Link = manga.ImageLink,
+					Header1 = GetCatalogImageHeader(manga)
 				}
 			)
 		end

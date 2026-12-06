@@ -18,7 +18,6 @@ local is_parsers_list_updated = false
 
 local listDirectory = System.listDirectory
 local doesDirExist = System.doesDirExist
-local deleteFile = System.deleteFile
 
 ---@param Name string
 ---@param Link string
@@ -95,6 +94,9 @@ function GetParserLanguages()
 	for _, v in pairs(parserTable) do
 		if not v.Disabled then
 			t[v.Lang] = true
+			for language in pairs(v.Languages or {}) do
+				t[language] = true
+			end
 		end
 	end
 	t["DIF"] = nil
@@ -122,22 +124,39 @@ function ChangeNSFW()
 	is_parsers_list_updated = true
 end
 
----Deletes all parsers and their files
-function ClearParsers()
-	if doesDirExist("ux0:data/noboru/parsers") then
-		local list = listDirectory("ux0:/data/noboru/parsers") or {}
-		for i = 1, #list do
-			local v = list[i]
-			if not v.directory then
-				deleteFile("ux0:data/noboru/parsers/" .. v.name)
+local function loadParsersFrom(path)
+	if not doesDirExist(path) then return end
+	for _, file in ipairs(listDirectory(path) or {}) do
+		if not file.directory and file.name:match("%.lua$") then
+			local ok, err = pcall(dofile, path .. file.name)
+			if not ok then
+				Console.error("Can't load " .. path .. file.name .. ": " .. err)
 			end
 		end
 	end
-	--[[
-    parserTable = {}
-    cachedList = {}]]
-	for _, v in pairs(parserTable) do
-		v.Disabled = true
+end
+
+function LoadCatalogParsers()
+	loadParsersFrom("ux0:data/noboru/custom-parsers/")
+	loadParsersFrom("app0:parsers/")
+end
+
+function FetchCatalogString(url)
+	local response = {}
+	Threads.insertTask(response, {Type = "StringRequest", Link = url, Table = response, Index = "string"})
+	while Threads.check(response) do
+		coroutine.yield(false)
 	end
-	is_parsers_list_updated = true
+	return response.string or ""
+end
+
+function GetCatalogImageHeader(manga)
+	local parser = GetParserByID(manga.ParserID)
+	return parser and parser.ImageHeader
+end
+
+function EncodeCatalogQuery(value)
+	return (value:gsub("[^%w%-%._~]", function(byte)
+		return string.format("%%%02X", byte:byte())
+	end))
 end

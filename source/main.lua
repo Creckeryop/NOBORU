@@ -8,9 +8,6 @@ if logo then
 end
 Graphics.termBlend()
 
-local doesDirExist = System.doesDirExist
-local listDirectory = System.listDirectory
-local createDirectory = System.createDirectory
 loadlib("utils")
 loadlib("globals")
 loadlib("browser")
@@ -29,6 +26,7 @@ loadlib("parserhandler")
 loadlib("settings")
 loadlib("database")
 loadlib("parser")
+Json = dofile("app0:assets/libs/json.lua")
 loadlib("catalogs")
 loadlib("extra")
 loadlib("details")
@@ -57,26 +55,7 @@ System = {
 	extractFromZipAsync = System.extractFromZipAsync
 }
 
-if doesDirExist("ux0:data/noboru/parsers") then
-	local path = "ux0:data/noboru/parsers/"
-	local files = listDirectory(path) or {}
-	for i = 1, #files do
-		local file = files[i]
-		if not file.directory then
-			local suc, err =
-				pcall(
-				function()
-					dofile(path .. file.name)
-				end
-			)
-			if not suc then
-				Console.error("Can't load " .. path .. ":" .. err)
-			end
-		end
-	end
-else
-	createDirectory("ux0:data/noboru/parsers")
-end
+LoadCatalogParsers()
 
 local fonts = {
 	FONT16,

@@ -1,418 +1,277 @@
-if u8c then
-    MangaDex3 = Parser:new("MangaDex", "https://mangadex.org", "DIF", "MANGADEX3", 3)
-    MangaDex3.Filters = {
-        {
-            Name = "Sort By",
-            Type = "radio",
-            Tags = {
-                "Best Match", "Latest Upload", "Oldest Upload",
-                "Title Ascending", "Title Descending",
-                "Recently Added", "Oldest Added",
-                "Most Follows", "Fewest Follows",
-                "Year Ascending", "Year Descending"
-            }
-        },
-        {
-            Name = "Original Language",
-            Type = "radio",
-            Tags = {
-                "All languages", "Japanese", "Korean",
-                "Chinese (Simplified)", "Chinese (Traditional)",
-                "English", "Spanish", "Spanish (LATAM)",
-                "French", "German", "Italian",
-                "Portuguese", "Portuguese (Br)", "Russian",
-                "Polish", "Arabic", "Thai",
-                "Vietnamese", "Indonesian", "Filipino"
-            }
-        },
-        {
-            Name = "Demographic",
-            Type = "check",
-            Tags = {"Shounen", "Shoujo", "Seinen", "Josei", "None"}
-        },
-        {
-            Name = "Content Rating",
-            Type = "check",
-            Tags = {"Safe", "Suggestive", "Erotica"},
-            Default = {"Safe", "Suggestive"}
-        },
-        {
-            Name = "Publication Status",
-            Type = "check",
-            Tags = {"Ongoing", "Completed", "Hiatus", "Cancelled"}
-        },
-        {
-            Name = "Genre",
-            Type = "checkcross",
-            Tags = {
-                "Action", "Adventure", "Comedy", "Crime", "Drama",
-                "Fantasy", "Historical", "Horror", "Isekai",
-                "Magical Girls", "Mecha", "Medical", "Mystery",
-                "Philosophical", "Psychological", "Romance",
-                "Sci-Fi", "Slice of Life", "Sports", "Superhero",
-                "Thriller", "Tragedy", "Wuxia",
-                "Boys' Love", "Girls' Love"
-            }
-        },
-        {
-            Name = "Theme",
-            Type = "checkcross",
-            Tags = {
-                "Aliens", "Animals", "Cooking", "Crossdressing",
-                "Delinquents", "Demons", "Genderswap", "Ghosts",
-                "Gyaru", "Harem", "Loli", "Mafia", "Magic",
-                "Martial Arts", "Military", "Monster Girls",
-                "Monsters", "Music", "Ninja", "Office Workers",
-                "Police", "Post-Apocalyptic", "Reincarnation",
-                "Reverse Harem", "Samurai", "School Life", "Shota",
-                "Supernatural", "Survival", "Time Travel",
-                "Traditional Games", "Vampires", "Video Games",
-                "Virtual Reality", "Zombies"
-            }
+local api = "https://api.mangadex.org"
+local limit = 20
+local ratings = "&contentRating%5B%5D=safe&contentRating%5B%5D=suggestive"
+
+local mangaDex = Parser:new("MangaDex", "https://mangadex.org", "DIF", "MANGADEX3", 4)
+mangaDex.EncodeSearch = true
+mangaDex.Languages = {
+	ENG = {"en"}, ESP = {"es", "es-la"}, FRA = {"fr"}, PRT = {"pt"}, BRA = {"pt-br"},
+	JAP = {"ja"}, DEU = {"de"}, ITA = {"it"}, RUS = {"ru"}, TUR = {"tr"}, VIE = {"vi"},
+	POL = {"pl"}, IDN = {"id"}, CHN = {"zh", "zh-hk"}, ROU = {"ro"}, KOR = {"ko"}
+}
+
+mangaDex.Filters = {
+    {
+        Name = "Sort By",
+        Type = "radio",
+        Tags = {
+            "Best Match", "Latest Upload", "Oldest Upload",
+            "Title Ascending", "Title Descending",
+            "Recently Added", "Oldest Added",
+            "Most Follows", "Fewest Follows",
+            "Year Ascending", "Year Descending"
+        }
+    },
+    {
+        Name = "Original Language",
+        Type = "radio",
+        Tags = {
+            "All languages", "Japanese", "Korean",
+            "Chinese (Simplified)", "Chinese (Traditional)",
+            "English", "Spanish", "Spanish (LATAM)",
+            "French", "German", "Italian",
+            "Portuguese", "Portuguese (Br)", "Russian",
+            "Polish", "Arabic", "Thai",
+            "Vietnamese", "Indonesian", "Filipino"
+        }
+    },
+    {
+        Name = "Demographic",
+        Type = "check",
+        Tags = {"Shounen", "Shoujo", "Seinen", "Josei", "None"}
+    },
+    {
+        Name = "Content Rating",
+        Type = "check",
+        Tags = {"Safe", "Suggestive", "Erotica"},
+        Default = {"Safe", "Suggestive"}
+    },
+    {
+        Name = "Publication Status",
+        Type = "check",
+        Tags = {"Ongoing", "Completed", "Hiatus", "Cancelled"}
+    },
+    {
+        Name = "Genre",
+        Type = "checkcross",
+        Tags = {
+            "Action", "Adventure", "Comedy", "Crime", "Drama",
+            "Fantasy", "Historical", "Horror", "Isekai",
+            "Magical Girls", "Mecha", "Medical", "Mystery",
+            "Philosophical", "Psychological", "Romance",
+            "Sci-Fi", "Slice of Life", "Sports", "Superhero",
+            "Thriller", "Tragedy", "Wuxia",
+            "Boys' Love", "Girls' Love"
+        }
+    },
+    {
+        Name = "Theme",
+        Type = "checkcross",
+        Tags = {
+            "Aliens", "Animals", "Cooking", "Crossdressing",
+            "Delinquents", "Demons", "Genderswap", "Ghosts",
+            "Gyaru", "Harem", "Loli", "Mafia", "Magic",
+            "Martial Arts", "Military", "Monster Girls",
+            "Monsters", "Music", "Ninja", "Office Workers",
+            "Police", "Post-Apocalyptic", "Reincarnation",
+            "Reverse Harem", "Samurai", "School Life", "Shota",
+            "Supernatural", "Survival", "Time Travel",
+            "Traditional Games", "Vampires", "Video Games",
+            "Virtual Reality", "Zombies"
         }
     }
+}
 
-    local API = "https://api.mangadex.org"
+local OrderKeys = {
+    ["Best Match"] = "&order%5Brelevance%5D=desc",
+    ["Latest Upload"] = "&order%5BlatestUploadedChapter%5D=desc",
+    ["Oldest Upload"] = "&order%5BlatestUploadedChapter%5D=asc",
+    ["Title Ascending"] = "&order%5Btitle%5D=asc",
+    ["Title Descending"] = "&order%5Btitle%5D=desc",
+    ["Recently Added"] = "&order%5BcreatedAt%5D=desc",
+    ["Oldest Added"] = "&order%5BcreatedAt%5D=asc",
+    ["Most Follows"] = "&order%5BfollowedCount%5D=desc",
+    ["Fewest Follows"] = "&order%5BfollowedCount%5D=asc",
+    ["Year Ascending"] = "&order%5Byear%5D=asc",
+    ["Year Descending"] = "&order%5Byear%5D=desc"
+}
 
-    local OrderKeys = {
-        ["Best Match"] = "relevance&order[relevance]=desc",
-        ["Latest Upload"] = "latestUploadedChapter&order[latestUploadedChapter]=desc",
-        ["Oldest Upload"] = "latestUploadedChapter&order[latestUploadedChapter]=asc",
-        ["Title Ascending"] = "title&order[title]=asc",
-        ["Title Descending"] = "title&order[title]=desc",
-        ["Recently Added"] = "createdAt&order[createdAt]=desc",
-        ["Oldest Added"] = "createdAt&order[createdAt]=asc",
-        ["Most Follows"] = "followedCount&order[followedCount]=desc",
-        ["Fewest Follows"] = "followedCount&order[followedCount]=asc",
-        ["Year Ascending"] = "year&order[year]=asc",
-        ["Year Descending"] = "year&order[year]=desc"
-    }
+local LangCodes = {
+    ["All languages"] = "",
+    ["Japanese"] = "ja", ["Korean"] = "ko",
+    ["Chinese (Simplified)"] = "zh", ["Chinese (Traditional)"] = "zh-hk",
+    ["English"] = "en", ["Spanish"] = "es", ["Spanish (LATAM)"] = "es-la",
+    ["French"] = "fr", ["German"] = "de", ["Italian"] = "it",
+    ["Portuguese"] = "pt", ["Portuguese (Br)"] = "pt-br", ["Russian"] = "ru",
+    ["Polish"] = "pl", ["Arabic"] = "ar", ["Thai"] = "th",
+    ["Vietnamese"] = "vi", ["Indonesian"] = "id", ["Filipino"] = "tl"
+}
 
-    local LangCodes = {
-        ["All languages"] = "",
-        ["Japanese"] = "ja", ["Korean"] = "ko",
-        ["Chinese (Simplified)"] = "zh", ["Chinese (Traditional)"] = "zh-hk",
-        ["English"] = "en", ["Spanish"] = "es", ["Spanish (LATAM)"] = "es-la",
-        ["French"] = "fr", ["German"] = "de", ["Italian"] = "it",
-        ["Portuguese"] = "pt", ["Portuguese (Br)"] = "pt-br", ["Russian"] = "ru",
-        ["Polish"] = "pl", ["Arabic"] = "ar", ["Thai"] = "th",
-        ["Vietnamese"] = "vi", ["Indonesian"] = "id", ["Filipino"] = "tl"
-    }
+local DemographicKeys = {
+    ["Shounen"] = "shounen", ["Shoujo"] = "shoujo",
+    ["Seinen"] = "seinen", ["Josei"] = "josei", ["None"] = "none"
+}
 
-    local DemographicKeys = {
-        ["Shounen"] = "shounen", ["Shoujo"] = "shoujo",
-        ["Seinen"] = "seinen", ["Josei"] = "josei", ["None"] = "none"
-    }
+local StatusKeys = {
+    ["Ongoing"] = "ongoing", ["Completed"] = "completed",
+    ["Hiatus"] = "hiatus", ["Cancelled"] = "cancelled"
+}
 
-    local StatusKeys = {
-        ["Ongoing"] = "ongoing", ["Completed"] = "completed",
-        ["Hiatus"] = "hiatus", ["Cancelled"] = "cancelled"
-    }
+local ContentRatingKeys = {
+    ["Safe"] = "safe", ["Suggestive"] = "suggestive",
+    ["Erotica"] = "erotica", ["Pornographic"] = "pornographic"
+}
 
-    local ContentRatingKeys = {
-        ["Safe"] = "safe", ["Suggestive"] = "suggestive",
-        ["Erotica"] = "erotica", ["Pornographic"] = "pornographic"
-    }
+local function languageParams(key)
+	local params = {}
+	for _, code in ipairs(mangaDex.Languages[Settings.ParserLanguage] or {}) do
+		params[#params + 1] = "&" .. key .. "%5B%5D=" .. code
+	end
+	return table.concat(params)
+end
 
-    -- UUID-based tag mapping for MangaDex API
-    local TagUUIDs = {}
-    local tagsLoaded = false
+local function request(path)
+	local response = FetchCatalogString(api .. path)
+	local data = Json.decode(response)
+	if type(data) == "table" and data.result == "ok" then
+		return data
+	end
+	Console.error("MangaDex: invalid API response for " .. path)
+end
 
-    local function loadTags()
-        if tagsLoaded then return end
-        local t = {}
-        Threads.insertTask(t, {
-            Type = "StringRequest",
-            Link = API .. "/manga/tag",
-            Table = t,
-            Index = "string"
-        })
-        while Threads.check(t) do
-            coroutine.yield(false)
-        end
-        local response = t.string or ""
-        for id, name in response:gmatch('"id"%s*:%s*"([^"]+)".-"en"%s*:%s*"([^"]+)"') do
-            TagUUIDs[name] = id
-        end
-        tagsLoaded = true
-    end
+local tagIds
 
-    local function fetchString(url)
-        local t = {}
-        Threads.insertTask(t, {
-            Type = "StringRequest",
-            Link = url,
-            Table = t,
-            Index = "string"
-        })
-        while Threads.check(t) do
-            coroutine.yield(false)
-        end
-        return t.string or ""
-    end
+local function addChoices(params, key, choices, values)
+	for _, choice in ipairs(choices or {}) do
+		local value = values[choice]
+		if value then params[#params + 1] = "&" .. key .. "%5B%5D=" .. value end
+	end
+end
 
-    local function getCoverUrl(mangaId, coverFileName)
-        if coverFileName and coverFileName ~= "" then
-            return "https://uploads.mangadex.org/covers/" .. mangaId .. "/" .. coverFileName .. ".256.jpg"
-        end
-        return ""
-    end
+local function searchParams(filter)
+	filter = filter or {}
+	local params = {OrderKeys[filter["Sort By"]] or OrderKeys["Best Match"]}
+	addChoices(params, "contentRating", filter["Content Rating"], ContentRatingKeys)
+	if #params == 1 then params[#params + 1] = ratings end
+	addChoices(params, "publicationDemographic", filter.Demographic, DemographicKeys)
+	addChoices(params, "status", filter["Publication Status"], StatusKeys)
 
-    local function parseMangaList(response, Manga, self)
-        -- Parse each manga entry from the JSON response
-        for mangaBlock in response:gmatch('"id"%s*:%s*"([^"]-)".-"type"%s*:%s*"manga"') do
-            -- We need a more robust approach: find the block around each manga
-        end
-        -- Better approach: split by manga entries
-        local offset = 1
-        while true do
-            local idStart, idEnd = response:find('"type"%s*:%s*"manga"', offset)
-            if not idStart then break end
+	local language = LangCodes[filter["Original Language"]]
+	if language and language ~= "" then
+		params[#params + 1] = "&originalLanguage%5B%5D=" .. language
+	end
+	for _, group in ipairs({"Genre", "Theme"}) do
+		local choices = filter[group] or {}
+		if #(choices.include or {}) > 0 or #(choices.exclude or {}) > 0 then
+			if not tagIds then
+				local tags = request("/manga/tag")
+				if not tags then return nil end
+				tagIds = {}
+				for _, tag in ipairs(tags.data) do
+					local name = tag.attributes.name.en
+					if name then tagIds[name] = tag.id end
+				end
+			end
+			addChoices(params, "includedTags", choices.include, tagIds)
+			addChoices(params, "excludedTags", choices.exclude, tagIds)
+		end
+	end
+	return table.concat(params)
+end
 
-            -- Find the manga id before this type marker
-            local blockStart = response:sub(1, idStart)
-            local mangaId = blockStart:match('.*"id"%s*:%s*"([^"]-)"')
-            if not mangaId then
-                offset = idEnd + 1
-                break
-            end
+local function listManga(page, manga, query)
+	local offset = (page - 1) * limit
+	local result = request("/manga?limit=" .. limit .. "&offset=" .. offset ..
+		"&includes%5B%5D=cover_art&hasAvailableChapters=true" ..
+		languageParams("availableTranslatedLanguage") .. query)
+	manga.NoPages = true
+	if not result then return end
+	for _, item in ipairs(result.data) do
+		local titles = item.attributes.title
+		local title = titles.en or titles["ja-ro"] or select(2, next(titles)) or item.id
+		local cover = ""
+		for _, relation in ipairs(item.relationships) do
+			if relation.type == "cover_art" and relation.attributes and relation.attributes.fileName then
+				cover = "https://uploads.mangadex.org/covers/" .. item.id .. "/" .. relation.attributes.fileName .. ".256.jpg"
+				break
+			end
+		end
+		local url = mangaDex.Link .. "/title/" .. item.id
+		manga[#manga + 1] = CreateManga(title, item.id, cover, mangaDex.ID, url, url)
+		coroutine.yield(false)
+	end
+	manga.NoPages = #result.data < limit or offset + limit >= result.total or offset + limit >= 10000
+end
 
-            -- Find the next manga entry or end to delimit this block
-            local nextEntry = response:find('"type"%s*:%s*"manga"', idEnd + 1) or #response
-            local block = response:sub(idStart, nextEntry)
+function mangaDex:getPopularManga(page, manga)
+	listManga(page, manga, ratings .. "&order%5BfollowedCount%5D=desc")
+end
 
-            -- Extract title (prefer English, fallback to first available)
-            local title = block:match('"en"%s*:%s*"([^"]-)"')
-            if not title then
-                title = block:match('"title"%s*:%s*{[^}]-"[^"]-"%s*:%s*"([^"]-)"')
-            end
-            if not title then
-                title = block:match('"ja%-ro"%s*:%s*"([^"]-)"') or
-                        block:match('"ja"%s*:%s*"([^"]-)"') or "Unknown"
-            end
+function mangaDex:getLatestManga(page, manga)
+	listManga(page, manga, ratings .. "&order%5BlatestUploadedChapter%5D=desc")
+end
 
-            -- Extract cover filename from relationships
-            local coverFile = block:match('"type"%s*:%s*"cover_art".-"fileName"%s*:%s*"([^"]-)"')
+function mangaDex:searchManga(search, page, manga, filter)
+	local params = searchParams(filter)
+	if not params then
+		manga.NoPages = true
+		return
+	end
+	listManga(page, manga, "&title=" .. search .. params)
+end
 
-            local coverUrl = getCoverUrl(mangaId, coverFile)
+function mangaDex:getChapters(manga, chapters)
+	local id = manga.Link:match("([%x%-]+)$")
+	if not id then return end
+	local offset = 0
+	repeat
+		local result = request("/manga/" .. id .. "/feed?limit=100&offset=" .. offset ..
+			"&includeExternalUrl=0&order%5Bvolume%5D=desc&order%5Bchapter%5D=desc" .. ratings ..
+			languageParams("translatedLanguage"))
+		if not result then return end
+		for _, item in ipairs(result.data) do
+			local entry = item.attributes
+			if not entry.externalUrl and entry.pages > 0 then
+				local name = entry.volume and "Vol. " .. entry.volume .. " " or ""
+				name = name .. (entry.chapter and "Ch. " .. entry.chapter or "Chapter")
+				if entry.title and entry.title ~= "" then name = name .. " - " .. entry.title end
+				chapters[#chapters + 1] = {
+					Name = name .. " (" .. entry.translatedLanguage .. ")",
+					Link = item.id,
+					Manga = manga
+				}
+				coroutine.yield(false)
+			end
+		end
+		offset = offset + #result.data
+		if #result.data == 0 or offset >= result.total then return end
+	until offset >= 10000
+end
 
-            local m = CreateManga(title, mangaId, coverUrl, self.ID, self.Link .. "/title/" .. mangaId)
-            if m then
-                Manga[#Manga + 1] = m
-            end
-            coroutine.yield(false)
-            offset = idEnd + 1
-        end
-    end
+local function supported(file)
+	return file:lower():match("%.jpe?g$") or file:lower():match("%.png$")
+end
 
-    local LIMIT = 20
+function mangaDex:prepareChapter(chapter, pages)
+	local result = request("/at-home/server/" .. chapter.Link .. "?forcePort443=true")
+	if not result or not result.baseUrl or not result.chapter then return end
+	local data = result.chapter
+	for index, original in ipairs(data.data or {}) do
+		local compressed = (data.dataSaver or {})[index]
+		local file, quality
+		if compressed and supported(compressed) then
+			file, quality = compressed, "data-saver"
+		elseif supported(original) then
+			file, quality = original, "data"
+		else
+			for i = #pages, 1, -1 do pages[i] = nil end
+			Console.error("MangaDex: unsupported image format")
+			return
+		end
+		pages[index] = {Link = result.baseUrl .. "/" .. quality .. "/" .. data.hash .. "/" .. file}
+	end
+end
 
-    local function buildFilterParams(filter)
-        local params = ""
-        if filter then
-            -- Content Rating (filter index 4)
-            local ratings = filter[4] or filter["Content Rating"]
-            if ratings and #ratings > 0 then
-                for _, r in ipairs(ratings) do
-                    local key = ContentRatingKeys[r]
-                    if key then params = params .. "&contentRating[]=" .. key end
-                end
-            else
-                params = params .. "&contentRating[]=safe&contentRating[]=suggestive"
-            end
-
-            -- Demographic (filter index 3)
-            local demos = filter[3] or filter["Demographic"]
-            if demos and #demos > 0 then
-                for _, d in ipairs(demos) do
-                    local key = DemographicKeys[d]
-                    if key then params = params .. "&publicationDemographic[]=" .. key end
-                end
-            end
-
-            -- Publication Status (filter index 5)
-            local statuses = filter[5] or filter["Publication Status"]
-            if statuses and #statuses > 0 then
-                for _, s in ipairs(statuses) do
-                    local key = StatusKeys[s]
-                    if key then params = params .. "&status[]=" .. key end
-                end
-            end
-
-            -- Original Language (filter index 2)
-            local lang = filter[2] or filter["Original Language"] or "All languages"
-            if type(lang) == "string" then
-                local code = LangCodes[lang]
-                if code and code ~= "" then
-                    params = params .. "&originalLanguage[]=" .. code
-                end
-            end
-
-            -- Sort (filter index 1)
-            local sort = filter[1] or filter["Sort By"] or "Latest Upload"
-            if type(sort) == "string" then
-                local orderParam = OrderKeys[sort]
-                if orderParam then
-                    -- We handle ordering separately since it replaces the default
-                end
-            end
-
-            -- Genre include/exclude (filter index 6)
-            local genres = filter[6] or filter["Genre"]
-            if genres then
-                loadTags()
-                if genres.include then
-                    for _, g in ipairs(genres.include) do
-                        local uuid = TagUUIDs[g]
-                        if uuid then params = params .. "&includedTags[]=" .. uuid end
-                    end
-                end
-                if genres.exclude then
-                    for _, g in ipairs(genres.exclude) do
-                        local uuid = TagUUIDs[g]
-                        if uuid then params = params .. "&excludedTags[]=" .. uuid end
-                    end
-                end
-            end
-
-            -- Theme include/exclude (filter index 7)
-            local themes = filter[7] or filter["Theme"]
-            if themes then
-                loadTags()
-                if themes.include then
-                    for _, t in ipairs(themes.include) do
-                        local uuid = TagUUIDs[t]
-                        if uuid then params = params .. "&includedTags[]=" .. uuid end
-                    end
-                end
-                if themes.exclude then
-                    for _, t in ipairs(themes.exclude) do
-                        local uuid = TagUUIDs[t]
-                        if uuid then params = params .. "&excludedTags[]=" .. uuid end
-                    end
-                end
-            end
-        else
-            params = params .. "&contentRating[]=safe&contentRating[]=suggestive"
-        end
-        return params
-    end
-
-    function MangaDex3:getPopularManga(page, Manga)
-        local offset = (page - 1) * LIMIT
-        local url = API .. "/manga?limit=" .. LIMIT .. "&offset=" .. offset ..
-            "&includes[]=cover_art&order[followedCount]=desc" ..
-            "&contentRating[]=safe&contentRating[]=suggestive" ..
-            "&hasAvailableChapters=true"
-        local response = fetchString(url)
-        parseMangaList(response, Manga, self)
-        local total = tonumber(response:match('"total"%s*:%s*(%d+)')) or 0
-        Manga.NoPages = (offset + LIMIT) >= total
-    end
-
-    function MangaDex3:getLatestManga(page, Manga)
-        local offset = (page - 1) * LIMIT
-        local url = API .. "/manga?limit=" .. LIMIT .. "&offset=" .. offset ..
-            "&includes[]=cover_art&order[latestUploadedChapter]=desc" ..
-            "&contentRating[]=safe&contentRating[]=suggestive" ..
-            "&hasAvailableChapters=true"
-        local response = fetchString(url)
-        parseMangaList(response, Manga, self)
-        local total = tonumber(response:match('"total"%s*:%s*(%d+)')) or 0
-        Manga.NoPages = (offset + LIMIT) >= total
-    end
-
-    function MangaDex3:searchManga(search, page, Manga, filter)
-        local offset = (page - 1) * LIMIT
-        local sortParam = "latestUploadedChapter&order[latestUploadedChapter]=desc"
-        if filter then
-            local sort = filter[1] or filter["Sort By"]
-            if type(sort) == "string" and OrderKeys[sort] then
-                sortParam = OrderKeys[sort]
-            end
-        end
-        local url = API .. "/manga?limit=" .. LIMIT .. "&offset=" .. offset ..
-            "&includes[]=cover_art&hasAvailableChapters=true" ..
-            "&title=" .. search ..
-            buildFilterParams(filter)
-        local response = fetchString(url)
-        parseMangaList(response, Manga, self)
-        local total = tonumber(response:match('"total"%s*:%s*(%d+)')) or 0
-        Manga.NoPages = (offset + LIMIT) >= total
-    end
-
-    function MangaDex3:getChapters(manga, Chapters)
-        local mangaId = manga.Path
-        local offset = 0
-        local total = 1
-        while offset < total do
-            local url = API .. "/manga/" .. mangaId .. "/feed?limit=100&offset=" .. offset ..
-                "&translatedLanguage[]=en&translatedLanguage[]=es&translatedLanguage[]=es-la" ..
-                "&translatedLanguage[]=fr&translatedLanguage[]=pt-br&translatedLanguage[]=ja" ..
-                "&order[volume]=desc&order[chapter]=desc" ..
-                "&includes[]=scanlation_group" ..
-                "&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica"
-            local response = fetchString(url)
-            total = tonumber(response:match('"total"%s*:%s*(%d+)')) or 0
-
-            for chapterId, block in response:gmatch('"id"%s*:%s*"([^"]-)"(.-)"type"%s*:%s*"chapter"') do
-                local vol = block:match('"volume"%s*:%s*"([^"]-)"') or ""
-                local ch = block:match('"chapter"%s*:%s*"([^"]-)"') or ""
-                local title = block:match('"title"%s*:%s*"([^"]-)"') or ""
-                local lang = block:match('"translatedLanguage"%s*:%s*"([^"]-)"') or "en"
-                local group = block:match('"type"%s*:%s*"scanlation_group".-"name"%s*:%s*"([^"]-)"') or ""
-
-                local chapterName = ""
-                if vol ~= "" then chapterName = "Vol." .. vol .. " " end
-                if ch ~= "" then
-                    chapterName = chapterName .. "Ch." .. ch
-                end
-                if title ~= "" then
-                    chapterName = chapterName .. (chapterName ~= "" and " - " or "") .. title
-                end
-                if group ~= "" then
-                    chapterName = chapterName .. " [" .. group .. "]"
-                end
-                if lang ~= "en" then
-                    chapterName = chapterName .. " (" .. lang .. ")"
-                end
-                if chapterName == "" then
-                    chapterName = "Chapter " .. chapterId:sub(1, 8)
-                end
-
-                local c = CreateChapter(chapterName, chapterId, self.ID, self.Link .. "/chapter/" .. chapterId)
-                if c then
-                    Chapters[#Chapters + 1] = c
-                end
-                coroutine.yield(false)
-            end
-            offset = offset + 100
-        end
-    end
-
-    function MangaDex3:prepareChapter(chapter, Table)
-        local chapterId = chapter.Path
-        local url = API .. "/at-home/server/" .. chapterId
-        local response = fetchString(url)
-
-        local baseUrl = response:match('"baseUrl"%s*:%s*"([^"]-)"') or ""
-        local hash = response:match('"hash"%s*:%s*"([^"]-)"') or ""
-
-        -- Use data-saver for Vita's limited bandwidth
-        local index = 1
-        for filename in response:gmatch('"dataSaver"%s*:%s*%[(.-)%]') do
-            for file in filename:gmatch('"([^"]-)"') do
-                Table[index] = {
-                    Link = baseUrl .. "/data-saver/" .. hash .. "/" .. file,
-                    Page = index
-                }
-                index = index + 1
-                coroutine.yield(false)
-            end
-        end
-    end
-
-    function MangaDex3:loadChapterPage(link, Table)
-        Table.Link = link.Link
-    end
+function mangaDex:loadChapterPage(page, result)
+	result.Link = page.Link
 end

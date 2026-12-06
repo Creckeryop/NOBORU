@@ -245,6 +245,7 @@ local function loadMangaImage(manga)
 				{
 					Type = "ImageDownload",
 					Link = manga.ImageLink,
+					Header1 = GetCatalogImageHeader(manga),
 					Table = manga,
 					Index = "newImage",
 					OnFinalComplete = function()
@@ -400,7 +401,8 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 		end
 	elseif status == "CATALOGS" then
 		if Controls.check(pad, SCE_CTRL_TRIANGLE) and not Controls.check(oldpad, SCE_CTRL_TRIANGLE) then
-			ParserManager.updateParserList(parsersList)
+			LoadCatalogParsers()
+			Notifications.push(Language[Settings.Language].NOTIFICATIONS.REFRESH_COMPLETED)
 		end
 		if Controls.check(pad, SCE_CTRL_SQUARE) and not Controls.check(oldpad, SCE_CTRL_SQUARE) then
 			local item = parsersList[parserSelector:getSelected()]
@@ -744,7 +746,7 @@ function Catalogs.draw()
 	local itemHeight = 0
 	local centerScreenMessage
 	if status == "CATALOGS" then
-		if #parsersList == 0 and not ParserManager.check("UpdateParsers") then
+		if #parsersList == 0 then
 			centerScreenMessage = Language[Settings.Language].MESSAGE.NO_CATALOGS
 		end
 		local first = max(1, floor((slider.Y - 10) / 75))

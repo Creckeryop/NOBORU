@@ -151,6 +151,7 @@ function ChapterSaver.downloadChapter(chapter, silent)
 						{
 							Type = "FileDownload",
 							Link = result.Link,
+							Header1 = result.Header1,
 							Path = FolderPath .. k .. "/" .. i .. ".image"
 						}
 					)

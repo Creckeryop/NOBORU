@@ -1,214 +1,128 @@
-MangaPill = Parser:new("MangaPill", "https://mangapill.com", "ENG", "MANGAPILL", 1)
+local mangaPill = Parser:new("MangaPill", "https://mangapill.com", "ENG", "MANGAPILL", 2)
+mangaPill.EncodeSearch = true
+mangaPill.ImageHeader = "Referer: https://mangapill.com/"
 
-MangaPill.Filters = {
-    {
-        Name = "Type",
-        Type = "radio",
-        Tags = {"All", "Manga", "Novel", "One-Shot", "Doujinshi", "Manhua", "OEL"},
-        Default = "All"
-    },
-    {
-        Name = "Status",
-        Type = "radio",
-        Tags = {"All", "Publishing", "Finished", "On Hiatus", "Discontinued", "Not Yet Published"},
-        Default = "All"
-    },
-    {
-        Name = "Genre",
-        Type = "check",
-        Tags = {
-            "Action", "Adventure", "Comedy", "Demons", "Drama",
-            "Ecchi", "Fantasy", "Game", "Harem", "Historical",
-            "Horror", "Isekai", "Josei", "Magic", "Martial Arts",
-            "Mecha", "Military", "Mystery", "Parody", "Psychological",
-            "Romance", "School", "Sci-Fi", "Seinen", "Shoujo",
-            "Shounen", "Slice of Life", "Sports", "Super Power",
-            "Supernatural", "Thriller", "Tragedy", "Vampire"
-        }
-    }
+mangaPill.Filters = {
+	{Name = "Type", Type = "radio", Tags = {"All", "Manga", "Novel", "One-Shot", "Doujinshi", "Manhua", "OEL"}},
+	{Name = "Status", Type = "radio", Tags = {"All", "Publishing", "Finished", "On Hiatus", "Discontinued", "Not Yet Published"}},
+	{Name = "Genre", Type = "check", Tags = {
+		"Action", "Adventure", "Comedy", "Demons", "Drama", "Ecchi", "Fantasy",
+		"Game", "Harem", "Historical", "Horror", "Isekai", "Josei", "Magic", "Martial Arts",
+		"Mecha", "Military", "Mystery", "Parody", "Psychological", "Romance", "School",
+		"Sci-Fi", "Seinen", "Shoujo", "Shounen", "Slice of Life", "Sports", "Super Power",
+		"Supernatural", "Thriller", "Tragedy", "Vampire"
+	}}
 }
 
-local TypeKeys = {
-    ["All"] = "", ["Manga"] = "manga", ["Novel"] = "novel",
-    ["One-Shot"] = "one-shot", ["Doujinshi"] = "doujinshi",
-    ["Manhua"] = "manhua", ["OEL"] = "oel"
-}
-
-local StatusKeys = {
-    ["All"] = "", ["Publishing"] = "publishing", ["Finished"] = "finished",
-    ["On Hiatus"] = "on hiatus", ["Discontinued"] = "discontinued",
-    ["Not Yet Published"] = "not yet published"
-}
-
-local GenreIDs = {
-    ["Action"] = 1, ["Adventure"] = 2, ["Comedy"] = 4, ["Demons"] = 6,
-    ["Drama"] = 8, ["Ecchi"] = 9, ["Fantasy"] = 10, ["Game"] = 11,
-    ["Harem"] = 14, ["Historical"] = 15, ["Horror"] = 16, ["Isekai"] = 45,
-    ["Josei"] = 17, ["Magic"] = 18, ["Martial Arts"] = 19,
-    ["Mecha"] = 20, ["Military"] = 21, ["Mystery"] = 23,
-    ["Parody"] = 24, ["Psychological"] = 26, ["Romance"] = 27,
-    ["School"] = 28, ["Sci-Fi"] = 29, ["Seinen"] = 30,
-    ["Shoujo"] = 31, ["Shounen"] = 33, ["Slice of Life"] = 34,
-    ["Sports"] = 36, ["Super Power"] = 37, ["Supernatural"] = 38,
-    ["Thriller"] = 39, ["Tragedy"] = 40, ["Vampire"] = 41
-}
-
-local function decodeHtml(s)
-    return s:gsub("&#(%d+);", function(n) return u8c and u8c(tonumber(n)) or "" end)
-              :gsub("&#x(%x+);", function(n) return u8c and u8c(tonumber(n, 16)) or "" end)
-              :gsub("&amp;", "&"):gsub("&lt;", "<"):gsub("&gt;", ">")
-              :gsub("&quot;", '"'):gsub("&apos;", "'"):gsub("&#039;", "'")
+local entities = {amp = "&", lt = "<", gt = ">", quot = '"', apos = "'", nbsp = " "}
+local function plainText(html)
+	return (html:gsub("<[^>]*>", ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("&([#%w]+);", function(entity)
+		local hex = entity:match("^#[xX](%x+)$")
+		local decimal = entity:match("^#(%d+)$")
+		local code = hex and tonumber(hex, 16) or tonumber(decimal)
+		if code and code <= 0x10FFFF and (code < 0xD800 or code > 0xDFFF) then
+			return u8c(code)
+		end
+		return entities[entity]
+	end))
 end
 
-local function fetchString(url)
-    local t = {}
-    Threads.insertTask(t, {
-        Type = "StringRequest",
-        Link = url,
-        Table = t,
-        Index = "string"
-    })
-    while Threads.check(t) do
-        coroutine.yield(false)
-    end
-    return t.string or ""
+local function listManga(page, manga, search, filter)
+	local url = mangaPill.Link .. "/search?q=" .. search .. "&page=" .. page
+	filter = filter or {}
+	if filter.Type and filter.Type ~= "All" then
+		url = url .. "&type=" .. EncodeCatalogQuery(filter.Type:lower())
+	end
+	if filter.Status and filter.Status ~= "All" then
+		url = url .. "&status=" .. EncodeCatalogQuery(filter.Status:lower())
+	end
+	for _, genre in ipairs(filter.Genre or {}) do
+		url = url .. "&genre=" .. EncodeCatalogQuery(genre)
+	end
+	local html = FetchCatalogString(url)
+	local entries = {}
+	for path, contents in html:gmatch('<a%s+href="/manga/([^"]+)"[^>]*>(.-)</a>') do
+		local entry = entries[path] or {}
+		entries[path] = entry
+		local cover = contents:match('data%-src="(https://[^"?]+)')
+		if cover and not cover:lower():match("%.webp$") then entry.cover = cover end
+		local title = contents:match('class="[^"]*line%-clamp%-2[^"]*"[^>]*>(.-)</div>')
+		if title and not entry.added then
+			local name = plainText(title)
+			if name ~= "" then
+				manga[#manga + 1] = CreateManga(name, path, entry.cover or "", mangaPill.ID, mangaPill.Link .. "/manga/" .. path, mangaPill.Link .. "/manga/" .. path)
+				entry.added = true
+				coroutine.yield(false)
+			end
+		end
+	end
+	manga.NoPages = not html:match('[?&;]page=' .. (page + 1) .. '[^%d]')
 end
 
-local function parseMangaList(html, Manga, self)
-    -- MangaPill uses <a> tags with manga cards
-    for link, img, title in html:gmatch('<a[^>]-href="(/manga/[^"]-)"[^>]->[^<]-<img[^>]-data%-src="([^"]-)"[^>]->[^<]-</a>.-<a[^>]-href="/manga/[^"]-"[^>]->[^<]-([^<]-)</a>') do
-        local name = decodeHtml(title:match("^%s*(.-)%s*$") or title)
-        local path = link:match("/manga/(%S+)")
-        if name ~= "" and path then
-            local m = CreateManga(name, path, img, self.ID, self.Link .. link)
-            if m then
-                Manga[#Manga + 1] = m
-            end
-            coroutine.yield(false)
-        end
-    end
-    -- Alternate pattern for search results
-    if #Manga == 0 then
-        for block in html:gmatch('<div[^>]-class="[^"]-manga%-card[^"]-"[^>]->(.-)</div>%s-</div>') do
-            local link = block:match('href="(/manga/[^"]-)"')
-            local img = block:match('data%-src="([^"]-)"') or block:match('src="([^"]-)"')
-            local title = block:match('class="[^"]-card%-title[^"]-"[^>]->[^<]-<[^>]->[^<]-([^<]+)')
-            if not title then
-                title = block:match('title="([^"]-)"')
-            end
-            if link and title then
-                local name = decodeHtml(title:match("^%s*(.-)%s*$") or title)
-                local path = link:match("/manga/(%S+)")
-                if name ~= "" and path then
-                    local m = CreateManga(name, path, img or "", self.ID, self.Link .. link)
-                    if m then
-                        Manga[#Manga + 1] = m
-                    end
-                    coroutine.yield(false)
-                end
-            end
-        end
-    end
-    -- Check if there's a next page
-    Manga.NoPages = not html:match('rel="next"')
+local function listHome(page, manga, featured)
+	manga.NoPages = true
+	if page ~= 1 then return end
+	local html = FetchCatalogString(mangaPill.Link)
+	local boundary = html:find("New Chapters", 1, true)
+	if not boundary then return end
+	html = featured and html:sub(1, boundary - 1) or html:sub(boundary)
+	local covers, seen = {}, {}
+	for id, contents in html:gmatch('<a%s+href="/chapters/(%d+)%-[^"]+"[^>]*>(.-)</a>') do
+		local cover = contents:match('data%-src="(https://[^"?]+)')
+		if cover and not cover:lower():match("%.webp$") then covers[id] = cover end
+	end
+	for id, slug, name in html:gmatch('<a%s+href="/manga/(%d+)/([^"]+)"[^>]*>%s*<div[^>]*>([^<]+)') do
+		if not seen[id] then
+			seen[id] = true
+			local path = id .. "/" .. slug
+			local url = mangaPill.Link .. "/manga/" .. path
+			manga[#manga + 1] = CreateManga(plainText(name), path, covers[id] or "", mangaPill.ID, url, url)
+			coroutine.yield(false)
+		end
+	end
 end
 
-function MangaPill:getPopularManga(page, Manga)
-    local html = fetchString(self.Link .. "/search?page=" .. page .. "&type=&status=")
-    parseMangaList(html, Manga, self)
+function mangaPill:getPopularManga(page, manga)
+	listHome(page, manga, true)
 end
 
-function MangaPill:getLatestManga(page, Manga)
-    if page > 1 then
-        Manga.NoPages = true
-        return
-    end
-    local html = fetchString(self.Link)
-    parseMangaList(html, Manga, self)
-    Manga.NoPages = true
+function mangaPill:getLatestManga(page, manga)
+	listHome(page, manga, false)
 end
 
-function MangaPill:searchManga(search, page, Manga, filter)
-    local typeParam = ""
-    local statusParam = ""
-    local genreParam = ""
-
-    if filter then
-        local t = filter[1] or filter["Type"] or "All"
-        if type(t) == "string" and TypeKeys[t] then
-            typeParam = TypeKeys[t]
-        end
-        local s = filter[2] or filter["Status"] or "All"
-        if type(s) == "string" and StatusKeys[s] then
-            statusParam = StatusKeys[s]
-        end
-        local genres = filter[3] or filter["Genre"]
-        if genres and #genres > 0 then
-            for _, g in ipairs(genres) do
-                local gid = GenreIDs[g]
-                if gid then
-                    genreParam = genreParam .. "&genre=" .. gid
-                end
-            end
-        end
-    end
-
-    local url = self.Link .. "/search?q=" .. search ..
-        "&page=" .. page ..
-        "&type=" .. typeParam ..
-        "&status=" .. statusParam ..
-        genreParam
-    local html = fetchString(url)
-    parseMangaList(html, Manga, self)
+function mangaPill:searchManga(search, page, manga, filter)
+	listManga(page, manga, search, filter)
 end
 
-function MangaPill:getChapters(manga, Chapters)
-    local html = fetchString(self.Link .. "/manga/" .. manga.Path)
-    for link, title in html:gmatch('<a[^>]-href="(/chapters/[^"]-)"[^>]->(.-)</a>') do
-        local name = decodeHtml(title:gsub("<[^>]->", ""):match("^%s*(.-)%s*$") or title)
-        local path = link:match("/chapters/(%S+)")
-        if name ~= "" and path then
-            local c = CreateChapter(name, path, self.ID, self.Link .. link)
-            if c then
-                Chapters[#Chapters + 1] = c
-            end
-            coroutine.yield(false)
-        end
-    end
-    -- Alternate chapter pattern
-    if #Chapters == 0 then
-        for link, name in html:gmatch('<a[^>]-href="(/chapters/[^"]-)"[^>]-title="([^"]-)"') do
-            local cleanName = decodeHtml(name)
-            local path = link:match("/chapters/(%S+)")
-            if cleanName ~= "" and path then
-                local c = CreateChapter(cleanName, path, self.ID, self.Link .. link)
-                if c then
-                    Chapters[#Chapters + 1] = c
-                end
-                coroutine.yield(false)
-            end
-        end
-    end
+function mangaPill:getChapters(manga, chapters)
+	local html = FetchCatalogString(self.Link .. "/manga/" .. manga.Link)
+	local seen = {}
+	for path, label in html:gmatch('<a%s+[^>]-href="/chapters/([^"]+)"[^>]*>(.-)</a>') do
+		local name = plainText(label)
+		if name ~= "" and not seen[path] then
+			seen[path] = true
+			chapters[#chapters + 1] = {Name = name, Link = path, Manga = manga}
+			coroutine.yield(false)
+		end
+	end
 end
 
-function MangaPill:prepareChapter(chapter, Table)
-    local html = fetchString(self.Link .. "/chapters/" .. chapter.Path)
-    local index = 1
-    for img in html:gmatch('chapter%-container.-<img[^>]-data%-src="([^"]-)"') do
-        Table[index] = {Link = img, Page = index}
-        index = index + 1
-        coroutine.yield(false)
-    end
-    -- Alternate pattern
-    if index == 1 then
-        for img in html:gmatch('<img[^>]-class="[^"]-js%-page[^"]-"[^>]-data%-src="([^"]-)"') do
-            Table[index] = {Link = img, Page = index}
-            index = index + 1
-            coroutine.yield(false)
-        end
-    end
+function mangaPill:prepareChapter(chapter, pages)
+	local html = FetchCatalogString(self.Link .. "/chapters/" .. chapter.Link)
+	for image in html:gmatch('<img[^>]-class="js%-page"[^>]-data%-src="(https://[^"]+)"') do
+		local path = image:match("^[^?]+"):lower()
+		if path:match("%.jpe?g$") or path:match("%.png$") then
+			pages[#pages + 1] = {Link = image}
+		else
+			for i = #pages, 1, -1 do pages[i] = nil end
+			Console.error("MangaPill: unsupported image format")
+			return
+		end
+		coroutine.yield(false)
+	end
 end
 
-function MangaPill:loadChapterPage(link, Table)
-    Table.Link = link.Link
+function mangaPill:loadChapterPage(page, result)
+	result.Link = page.Link
+	result.Header1 = self.ImageHeader
 end

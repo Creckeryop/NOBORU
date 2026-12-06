@@ -230,6 +230,7 @@ local function loadPageImage(page)
 				{
 					Type = "ImageDownload",
 					Link = PageTable.Link,
+					Header1 = PageTable.Header1,
 					Table = PageTable,
 					Index = "Image",
 					Animated = Settings.AnimatedGif
@@ -262,6 +263,7 @@ local function changePage(page)
 			deletePageImage(i)
 			local OldOne = allPages[i][1]
 			local OldLink = allPages[i].Link
+			local OldHeader = allPages[i].Header1
 			local OldPath = allPages[i].Path
 			local OldExtr = allPages[i].Extract
 			for k, _ in pairs(allPages[i]) do
@@ -269,6 +271,7 @@ local function changePage(page)
 			end
 			allPages[i][1] = OldOne
 			allPages[i].Link = OldLink
+			allPages[i].Header1 = OldHeader
 			allPages[i].Path = OldPath
 			allPages[i].Extract = OldExtr
 			allPages[i].x = 0
@@ -1024,6 +1027,7 @@ function Reader.update()
 							{
 								Type = "ImageDownload",
 								Link = allPages[p].Link,
+								Header1 = allPages[p].Header1,
 								Table = allPages[p],
 								Index = "Image",
 								Animated = Settings.AnimatedGif

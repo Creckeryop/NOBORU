@@ -8,7 +8,7 @@ Application for PlayStation Vita to read manga or comics<br>
 <br>
 ![Screenshots](/res/screenshots.gif)
 ## Features
-* Browsing dozens of different manga / comics sites
+* Bundled MangaDex and MangaPill catalogs
 * Build-in self-updater, so you don't need to download new version at VitaDB or GitHub
 * Manga / Comics reader
 * Manga / Comics downloading
@@ -23,7 +23,15 @@ Application for PlayStation Vita to read manga or comics<br>
 * Custom settings for manga / comics (Orientation, Read Direction, Zoom mode)
 * A large number of settings that will help you customize the application for yourself
 
-All issues related to catalogs should be in <a href="https://github.com/Creckeryop/NOBORU-parsers">this repo</a>
+## Catalogs in version 0.912
+
+MangaDex uses the preferred catalog language to filter titles by available translations and to filter chapters. Spanish includes both Spain and Latin America. MangaPill is listed under English and the multilingual view. The interface language is a separate setting.
+
+Both catalogs are included in the VPK. Press Triangle in the Catalogs tab to reload them. The old `ux0:data/noboru/parsers/` directory is left on disk. For a catalog you installed yourself, copy its Lua file to `ux0:data/noboru/custom-parsers/` and reload the catalogs. MangaSee was retired after its move to Weeb Central, so its old adapter is absent from this release. Library entries and downloaded chapters use the existing storage layout.
+
+The reader uses JPEG and PNG files from these online catalogs. MangaDex tries a compatible data-saver image first and falls back to the original image when the smaller version uses another format. This package uses the existing Vita executable.
+
+Report catalog issues in [this fork](https://github.com/ChaviAlmeida/NOBORU/issues) with the language, title, chapter, and page that failed.
 ## Table of Contents
 - [Requirements](#requirements)
 - [Data structure](#data-structure)
@@ -43,7 +51,7 @@ All issues related to catalogs should be in <a href="https://github.com/Creckery
 |```ux0:data/noboru/cache/```| folder containing cached manga info (also history) |
 |```(ux0/uma0):data/noboru/chapters/```| folder containing saved chapters |
 |```(ux0/uma0):data/noboru/import/```| folder where you can store files you want to read locally or import to Library (0.35+) |
-|```ux0:data/noboru/parsers/```| folder for catalogs |
+|```ux0:data/noboru/custom-parsers/```| optional folder for manually installed catalogs |
 |```ux0:data/noboru/cusettings/```| folder for manga's custom settings |
 |```ux0:data/noboru/save.dat```| library savefile |
 |```ux0:data/noboru/c.c```| saved chapters info |
@@ -84,7 +92,7 @@ If you want to backup, here's what you can backup
 - **I've found a bug that ...**
     - You can create issue [here](https://github.com/Creckeryop/NOBORU/issues), give a screenshot with error or error file
 - **Catalog is empty / All manga has no chapters / All chapters has no images**
-    - First of all check if your catalog version isn't outdated. To make sure if it's last version refresh all catalogs sometimes. If new version of catalog was installed, app will notify you with 'Updated' message on catalog. If that doesn't work, you can write on my email: didager@yandex.ru (please tell me every detail you can, what's catalog, what's manga, what's chapter, what's page). Also you can create issue [here](https://github.com/Creckeryop/NOBORU-parsers/issues)
+    - Check the preferred catalog language and try another title to see whether the issue affects one chapter or the whole catalog. Report the example in [this fork](https://github.com/ChaviAlmeida/NOBORU/issues).
 - **How to open debug console?**
     - DPAD_LEFT + START
 - **How to download chapters in background?**
@@ -94,13 +102,15 @@ If you want to backup, here's what you can backup
 - **Reader doesn't load some images**
     - Please create Issue and describe how you have come to this (Parser you used, Manga, Chapter and page). This app supports only JPEG, BMP and PNG formats. Make sure that image that you load isn't a gif or else. You can check network address through debug console.
 - **I downloaded app and can't see any catalogs**
-    - Go to Catalog tab -> Press Triangle. This will update catalogs list.
+    - Check the app version in Settings. Version 0.912 includes the catalogs in the VPK. In Catalogs, press Triangle to reload them.
 - **How to setup proxy?**
     - You can write ip address like '192.169.0.1' or you can specify your proxy kind like 'socks5h://192.168.0.1' or "http", "https", "socks4a", "socks5", "socks5h"
 - **Application is lagging sometimes, when new manga is appearing**
     - That's a print function problem, all new characters that appear should be cached. In the first launch, app can't load all glyphs because it's a longtime process, so app loads only Latin and Cryllic symbols.
 ## Building
-Execute `build.bat` to create working .vpk
+Run `build.bat` on Windows to package `Noboru.vpk`. The build uses Windows PowerShell and the checked-in Vita runtime and LiveArea files. It includes the Lua catalogs from `parsers/` and checks the resulting ZIP package before replacing the previous VPK.
+
+Copy `Noboru.vpk` to a homebrew-enabled PS Vita and open it in VitaShell to install. For an existing installation, keep a backup of `ux0:data/noboru/` if you want a separate copy of your library and reader data.
 ## TODO
 * More languages
 ## Credits

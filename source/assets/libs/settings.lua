@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.911,
+	Version = 0.912,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -567,12 +567,12 @@ SettingsFunctions = {
 				"CheckLatestVersion",
 				{
 					Type = "StringRequest",
-					Link = "https://api.github.com/repos/Creckeryop/NOBORU/releases/latest",
+					Link = "https://api.github.com/repos/ChaviAlmeida/NOBORU/releases/latest",
 					Table = file,
 					Index = "string",
 					OnComplete = function()
 						local content = file.string or ""
-						local tag = content:match('"tag_name"%s*:%s*"([0-9.]+)"')
+						local tag = content:match('"tag_name"%s*:%s*"v?([0-9.]+)"')
 
 						if tag == nil then
 							return
