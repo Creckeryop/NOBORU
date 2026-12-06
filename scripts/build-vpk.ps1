@@ -32,7 +32,16 @@ foreach ($file in $parserFiles) {
 try {
     $zip = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
     try {
+        $directories = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         foreach ($name in $files.Keys) {
+            $parts = $name.Split('/')
+            $directory = ''
+            for ($index = 0; $index -lt $parts.Length - 1; $index++) {
+                $directory += $parts[$index] + '/'
+                if ($directories.Add($directory)) {
+                    [void]$zip.CreateEntry($directory)
+                }
+            }
             [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
                 $zip, $files[$name], $name, [IO.Compression.CompressionLevel]::Optimal)
         }
@@ -42,7 +51,18 @@ try {
 
     $zip = [IO.Compression.ZipFile]::OpenRead($temporary)
     try {
-        if ($zip.Entries.Count -ne $files.Count) { throw 'Incomplete Vita package.' }
+        $seenDirectories = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($entry in $zip.Entries) {
+            if ($entry.FullName.EndsWith('/')) {
+                [void]$seenDirectories.Add($entry.FullName)
+            } else {
+                $separator = $entry.FullName.LastIndexOf('/')
+                if ($separator -ge 0 -and -not $seenDirectories.Contains($entry.FullName.Substring(0, $separator + 1))) {
+                    throw "Vita package directory is missing or out of order: $($entry.FullName)"
+                }
+            }
+        }
+        if ($zip.Entries.Count -ne $files.Count + $seenDirectories.Count) { throw 'Incomplete Vita package.' }
         foreach ($name in $files.Keys) {
             $entry = $zip.GetEntry($name)
             if ($null -eq $entry -or $entry.Length -ne (Get-Item -LiteralPath $files[$name]).Length) {
