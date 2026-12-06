@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.912,
+	Version = 0.913,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",

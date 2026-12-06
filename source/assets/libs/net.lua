@@ -455,7 +455,7 @@ local function taskete(uniqueKey, t, foo)
 	end
 	if type(newTask.Link) == "string" then
 		newTask.Link = newTask.Link:match("^(.-)%s*$") or ""
-		newTask.Link = newTask.Link:gsub("([^%%])%%([^%%])", "%1%%%%%2"):gsub(" ", "%%%%20"):gsub("([^%%])%%$", "%1%%%%"):gsub("^%%([^%%])", "%%%%%1")
+		newTask.Link = newTask.Link:gsub(" ", "%%20")
 	end
 	newTask.Proxy = Settings.UseProxy and (Settings.ProxyIP .. ":" .. Settings.ProxyPort) or ""
 	newTask.ProxyAuth = Settings.UseProxyAuth and Settings.ProxyAuth or ""

@@ -136,7 +136,7 @@ local function request(path)
 	if type(data) == "table" and data.result == "ok" then
 		return data
 	end
-	Console.error("MangaDex: invalid API response for " .. path)
+	Console.error("MangaDex: invalid response (" .. #response .. " bytes): " .. response:sub(1, 160))
 end
 
 local tagIds

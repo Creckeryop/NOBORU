@@ -65,7 +65,7 @@ local function listHome(page, manga, featured)
 	local html = FetchCatalogString(mangaPill.Link)
 	local boundary = html:find("New Chapters", 1, true)
 	if not boundary then return end
-	html = featured and html:sub(1, boundary - 1) or html:sub(boundary)
+	html = featured and html or html:sub(boundary)
 	local covers, seen = {}, {}
 	for id, contents in html:gmatch('<a%s+href="/chapters/(%d+)%-[^"]+"[^>]*>(.-)</a>') do
 		local cover = contents:match('data%-src="(https://[^"?]+)')
@@ -84,6 +84,15 @@ end
 
 function mangaPill:getPopularManga(page, manga)
 	listHome(page, manga, true)
+end
+
+mangaPill.Letters = {}
+for letter = string.byte("A"), string.byte("Z") do
+	mangaPill.Letters[#mangaPill.Letters + 1] = string.char(letter)
+end
+
+function mangaPill:getLetterManga(page, manga, letter)
+	listManga(page, manga, EncodeCatalogQuery(letter))
 end
 
 function mangaPill:getLatestManga(page, manga)

@@ -236,7 +236,7 @@ local function loadMangaImage(manga)
 					end
 				}
 			)
-		else
+		elseif manga.ImageLink and manga.ImageLink ~= "" then
 			if Database.check(manga) and not Cache.isCached(manga) then
 				Cache.addManga(manga)
 			end
