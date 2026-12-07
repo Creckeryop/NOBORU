@@ -190,6 +190,7 @@ local function F(parser)
 			{
 				Type = "ImageDownload",
 				Link = Table.Link,
+				Header1 = Table.Header1,
 				Table = Table,
 				Index = "Image"
 			}

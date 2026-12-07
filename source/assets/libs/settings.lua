@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.911,
+	Version = 0.923,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -58,9 +58,13 @@ local doesDirExist = System.doesDirExist
 local createDirectory = System.createDirectory
 local installApp = System.installApp
 local launchApp = System.launchApp
+local checkInstalledApp = CheckInstalledApp
+local listZip = System.listZip
+local getFreeSpace = System.getFreeSpace
 local removeDirectory = RemoveDirectory
 
 local is_app_updating = false
+local lastVpkBytes
 
 ---@return boolean
 ---Gives true if app is updating
@@ -79,12 +83,107 @@ local function setTheme(name)
 	end
 end
 
+local function validateUpdateFiles(directory)
+	local manifest = directory .. "/update-manifest.txt"
+	if not doesFileExist(manifest) then
+		Console.error("Update manifest missing")
+		return false
+	end
+	local fh = openFile(manifest, FREAD)
+	local content = readFile(fh, sizeFile(fh))
+	closeFile(fh)
+	local count = 0
+	local required = {}
+	for length, name in content:gmatch("(%d+)\t([^\r\n]+)\n") do
+		if name:find("..", 1, true) or name:find(":", 1, true) or name:find("\\", 1, true) or name:find("^/") then
+			Console.error("Invalid update manifest path")
+			return false
+		end
+		local path = directory .. "/" .. name
+		if not doesFileExist(path) then
+			Console.error("Missing update file: " .. name)
+			return false
+		end
+		local file = openFile(path, FREAD)
+		local actual = sizeFile(file)
+		closeFile(file)
+		if actual ~= tonumber(length) then
+			Console.error("Incomplete update file: " .. name)
+			return false
+		end
+		count = count + 1
+		required[name] = true
+	end
+	if count == 0 or not required["eboot.bin"] or not required["sce_sys/param.sfo"] or not required["index.lua"] then
+		Console.error("Incomplete update manifest")
+		return false
+	end
+	return true
+end
+
+local function extractUpdate(onComplete, onFailure)
+	local archive = "ux0:data/noboru/NOBORU.vpk"
+	local directory = "ux0:data/noboru/NOBORU"
+	local ok, entries = pcall(listZip, archive)
+	if not ok or type(entries) ~= "table" or #entries == 0 then
+		onFailure("Cannot list update package")
+		return false
+	end
+	local total = 0
+	for _, entry in ipairs(entries) do
+		if type(entry.name) ~= "string" or entry.name:find("..", 1, true) or
+			entry.name:find(":", 1, true) or entry.name:find("\\", 1, true) or entry.name:find("^/") then
+			onFailure("Invalid update path")
+			return false
+		end
+		total = total + (tonumber(entry.size) or 0)
+	end
+	if getFreeSpace and getFreeSpace("ux0:") < total * 2 + 10 * 1024 * 1024 then
+		onFailure("Insufficient free space for update")
+		return false
+	end
+	removeDirectory(directory)
+	createDirectory(directory)
+	local index = 0
+	local function nextFile()
+		index = index + 1
+		while entries[index] and entries[index].directory do index = index + 1 end
+		local entry = entries[index]
+		if not entry then onComplete(); return end
+		local prefix = directory
+		for part in entry.name:gmatch("([^/]+)/") do
+			prefix = prefix .. "/" .. part
+			if not doesDirExist(prefix) then createDirectory(prefix) end
+			if not doesDirExist(prefix) then onFailure("Cannot create " .. prefix); return end
+		end
+		local destination = directory .. "/" .. entry.name
+		Console.write("Update file " .. index .. "/" .. #entries .. ": " .. entry.name)
+		Threads.insertTask("ExtractingApp", {
+			Type = "UnZipFile",
+			Path = archive,
+			Extract = entry.name,
+			DestPath = destination,
+			OnFailure = onFailure,
+			OnComplete = function()
+				if not doesFileExist(destination) then onFailure("Missing " .. entry.name); return end
+				local file = openFile(destination, FREAD)
+				local length = sizeFile(file)
+				closeFile(file)
+				if length ~= entry.size then onFailure("Incomplete " .. entry.name); return end
+				nextFile()
+			end
+		})
+	end
+	nextFile()
+	return true
+end
+
 ---Unpacks downloaded NOBORU.vpk and installing it
 local function UpdateApp()
 	local notify = Notifications ~= nil
 	if doesFileExist("ux0:data/noboru/NOBORU.vpk") then
 		local fh = openFile("ux0:data/noboru/NOBORU.vpk", FREAD)
-		if sizeFile(fh) < 1000 then
+		if sizeFile(fh) < 1000 or (lastVpkBytes and sizeFile(fh) ~= lastVpkBytes) or readFile(fh, 4) ~= "PK" .. string.char(3, 4) then
 			closeFile(fh)
 			deleteFile("ux0:data/noboru/NOBORU.vpk")
 			if notify then
@@ -94,30 +193,43 @@ local function UpdateApp()
 			return
 		end
 		closeFile(fh)
-		removeDirectory("ux0:data/noboru/NOBORU")
 		if notify then
 			Notifications.push(Language[settings.Language].SETTINGS.UnzipingVPK)
 			Notifications.push(Language[settings.Language].SETTINGS.PleaseWait, 60000)
 		end
-		Threads.insertTask(
-			"ExtractingApp",
-			{
-				Type = "UnZip",
-				DestPath = "ux0:data/noboru/NOBORU",
-				Path = "NOBORU.vpk",
-				OnComplete = function()
-					deleteFile("ux0:data/noboru/NOBORU.vpk")
-					removeDirectory("ux0:data/noboru/pkg")
-					createDirectory("ux0:data/noboru/pkg")
-					createDirectory("ux0:data/noboru/pkg/sce_sys")
-					copyFile("app0:updater/eboot.bin", "ux0:data/noboru/pkg/eboot.bin")
-					copyFile("app0:updater/param.sfo", "ux0:data/noboru/pkg/sce_sys/param.sfo")
-					installApp("ux0:data/noboru/pkg")
-					removeDirectory("ux0:data/noboru/pkg")
-					launchApp("NOBORUPDT")
+		extractUpdate(
+			function()
+				if not validateUpdateFiles("ux0:data/noboru/NOBORU") then
+					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+					is_app_updating = false
+					return
+				end
+				removeDirectory("ux0:data/noboru/pkg")
+				createDirectory("ux0:data/noboru/pkg")
+				createDirectory("ux0:data/noboru/pkg/sce_sys")
+				copyFile("app0:updater/eboot.bin", "ux0:data/noboru/pkg/eboot.bin")
+				copyFile("app0:updater/param.sfo", "ux0:data/noboru/pkg/sce_sys/param.sfo")
+				local installed, installError = pcall(installApp, "ux0:data/noboru/pkg")
+				if not installed or installError == false or not checkInstalledApp("NOBORUPDT") then
+					Console.error("Updater installation failed: " .. tostring(installError))
+					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+					is_app_updating = false
+					return
+				end
+				Console.write("Updater installed, launching NOBORUPDT")
+				local launched, launchError = pcall(launchApp, "NOBORUPDT")
+				is_app_updating = false
+				if not launched then
+					Console.error("Updater launch failed: " .. tostring(launchError))
+					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 					is_app_updating = false
 				end
-			}
+			end,
+			function(err)
+				Console.error("Update extraction failed: " .. tostring(err))
+				Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+				is_app_updating = false
+			end
 		)
 	end
 	if notify and not Threads.check("ExtractingApp") then
@@ -499,10 +611,15 @@ function settings.updateApp()
 				"DownloadAppUpdate",
 				{
 					Type = "FileDownload",
-					Link = "https://github.com" .. lastVpkLink,
+					Link = lastVpkLink,
 					Path = "NOBORU.vpk",
 					OnComplete = function()
 						UpdateApp()
+					end,
+					OnFailure = function(err)
+						Console.error("Update download failed: " .. tostring(err))
+						is_app_updating = false
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 					end
 				}
 			)
@@ -561,61 +678,72 @@ SettingsFunctions = {
 		ChapterSaver.clear()
 	end,
 	CheckUpdate = function()
-		if Threads.netActionUnSafe(Network.isWifiEnabled) then
-			local file = {}
-			Threads.insertTask(
-				"CheckLatestVersion",
-				{
-					Type = "StringRequest",
-					Link = "https://github.com/Creckeryop/NOBORU/releases/latest",
-					Table = file,
-					Index = "string",
-					OnComplete = function()
-						local content = file.string or ""
-						local tag = content:match("releases/tag/([0-9.]+)")
-
-						if tag == nil then
-							return
-						end
-
-						local latestVersion = tonumber(tag)
-						if latestVersion == nil then
-							return
-						end
-
-						local assetsFile = {}
-						Threads.insertTask(
-							"LoadAssetsData",
-							{
-								Type = "StringRequest",
-								Link = "https://github.com/Creckeryop/NOBORU/releases/expanded_assets/" .. tag,
-								Table = assetsFile,
-								Index = "string",
-								OnComplete = function ()
-									local assetsContent = assetsFile.string or ""
-									local link = assetsContent:match('href="([^"]-%.vpk)"') or ""
-									local late = link:match("/([^/]-)/[^/]-%.vpk")
-									if late then
-										lastVpkLink = link
-										lastVpkSize = assetsContent:match(">([0-9.]* MB)<") or "NaN"
-										settings.LateVersion = latestVersion or settings.LateVersion
-										local body = content:match('markdown%-body[^>]-">(.-)</div>') or ""
-										changesText = body:gsub("\n+%s-(%S)", "\n%1"):gsub("<li>", " * "):gsub("<[^>]->", ""):gsub("\n\n", "\n"):gsub("^\n", ""):gsub("%s+$", "") or ""				
-										if settings.LateVersion and settings.Version and tonumber(settings.LateVersion) > tonumber(settings.Version) then
-											Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. settings.LateVersion .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
-											Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. settings.LateVersion)
-										end
-									end
-								end
-							}
-						)
-					end
-				}
-			)
-		else
+		if not Threads.netActionUnSafe(Network.isWifiEnabled) then
 			Notifications.push(Language[settings.Language].SETTINGS.NoConnection)
+			return
 		end
+		local function showRelease(version, url, size, body)
+			lastVpkLink = url
+			lastVpkBytes = size
+			lastVpkSize = size and string.format("%.2f MB", size / (1024 * 1024)) or "NaN"
+			settings.LateVersion = version
+			changesText = body or ""
+			if version > settings.Version then
+				Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. version .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
+				Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. version)
+			else
+				Notifications.push(Language[settings.Language].SETTINGS.LatestVersion .. version)
+			end
+		end
+
+		local function checkReleasePage()
+			local page = {}
+			Threads.insertTask("CheckReleasePage", {
+				Type = "StringRequest",
+				Link = "https://github.com/ChaviAlmeida/NOBORU/releases/latest",
+				Table = page,
+				Index = "string",
+				OnComplete = function()
+					local html = page.string or ""
+					local tag = html:match('property="og:url" content="/ChaviAlmeida/NOBORU/releases/tag/(v?[%d%.]+)"')
+					local version = tag and tonumber(tag:match("^v?([%d%.]+)$"))
+					if not version then
+						Console.error("Update check: release page unavailable (" .. #html .. " bytes)")
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+						return
+					end
+					showRelease(version, "https://github.com/ChaviAlmeida/NOBORU/releases/download/" .. tag .. "/Noboru.vpk", nil)
+				end
+			})
+		end
+
+		local file = {}
+		Threads.insertTask("CheckLatestVersion", {
+			Type = "StringRequest",
+			Link = "https://api.github.com/repos/ChaviAlmeida/NOBORU/releases/latest",
+			Table = file,
+			Index = "string",
+			OnComplete = function()
+				local content = file.string or ""
+				local release = Json.decode(content)
+				local version = type(release) == "table" and type(release.tag_name) == "string" and tonumber(release.tag_name:match("^v?([%d%.]+)$"))
+				if version and type(release.assets) == "table" then
+					for _, asset in ipairs(release.assets) do
+						if type(asset.name) == "string" and asset.name:lower():match("%.vpk$") and
+							type(asset.browser_download_url) == "string" and
+							asset.browser_download_url:match("^https://github%.com/ChaviAlmeida/NOBORU/releases/download/") and
+							type(asset.size) == "number" and asset.size > 1000 then
+							showRelease(version, asset.browser_download_url, asset.size, type(release.body) == "string" and release.body or "")
+							return
+						end
+					end
+				end
+				Console.error("Update API unavailable (" .. #content .. " bytes), checking release page")
+				checkReleasePage()
+			end
+		})
 	end,
+
 	CheckDonators = function()
 		if Threads.netActionUnSafe(Network.isWifiEnabled) then
 			Threads.insertTask(
@@ -766,3 +894,4 @@ SettingsFunctions = {
 		settings.LoadSummary = not settings.LoadSummary
 	end
 }
+
