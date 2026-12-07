@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.920,
+	Version = 0.921,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -81,6 +81,44 @@ local function setTheme(name)
 	end
 end
 
+local function validateUpdateFiles(directory)
+	local manifest = directory .. "/update-manifest.txt"
+	if not doesFileExist(manifest) then
+		Console.error("Update manifest missing")
+		return false
+	end
+	local fh = openFile(manifest, FREAD)
+	local content = readFile(fh, sizeFile(fh))
+	closeFile(fh)
+	local count = 0
+	local required = {}
+	for length, name in content:gmatch("(%d+)\t([^\r\n]+)\n") do
+		if name:find("..", 1, true) or name:find(":", 1, true) or name:find("\\", 1, true) or name:find("^/") then
+			Console.error("Invalid update manifest path")
+			return false
+		end
+		local path = directory .. "/" .. name
+		if not doesFileExist(path) then
+			Console.error("Missing update file: " .. name)
+			return false
+		end
+		local file = openFile(path, FREAD)
+		local actual = sizeFile(file)
+		closeFile(file)
+		if actual ~= tonumber(length) then
+			Console.error("Incomplete update file: " .. name)
+			return false
+		end
+		count = count + 1
+		required[name] = true
+	end
+	if count == 0 or not required["eboot.bin"] or not required["sce_sys/param.sfo"] or not required["index.lua"] then
+		Console.error("Incomplete update manifest")
+		return false
+	end
+	return true
+end
+
 ---Unpacks downloaded NOBORU.vpk and installing it
 local function UpdateApp()
 	local notify = Notifications ~= nil
@@ -105,6 +143,7 @@ local function UpdateApp()
 			"ExtractingApp",
 			{
 				Type = "UnZip",
+				VerifyExtract = true,
 				DestPath = "ux0:data/noboru/NOBORU",
 				Path = "NOBORU.vpk",
 				OnFailure = function(err)
@@ -113,7 +152,7 @@ local function UpdateApp()
 					is_app_updating = false
 				end,
 				OnComplete = function()
-					if not doesFileExist("ux0:data/noboru/NOBORU/eboot.bin") or not doesFileExist("ux0:data/noboru/NOBORU/sce_sys/param.sfo") then
+					if not validateUpdateFiles("ux0:data/noboru/NOBORU") then
 						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 						is_app_updating = false
 						return

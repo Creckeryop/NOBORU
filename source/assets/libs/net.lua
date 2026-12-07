@@ -131,7 +131,7 @@ function Threads.update()
 	else
 		Console.write("(" .. currentTask.Type .. ")" .. (currentTask.Link or currentTask.Path or currentTask.UniqueKey), Color.new(0, 255, 0))
 		local saveFunction = function()
-			if (currentTask.Type == "UnZip" or currentTask.Type == "UnZipFile") and System.getAsyncState() < 0 then
+			if (currentTask.Type == "UnZip" or currentTask.Type == "UnZipFile") and System.getAsyncState() < 0 and not currentTask.VerifyExtract then
 				error("Archive extraction failed")
 			end
 			TRASH.Type = currentTask.Type
@@ -440,6 +440,7 @@ local function taskete(uniqueKey, t, foo)
 		OnComplete = t.OnComplete,
 		OnFinalComplete = t.OnFinalComplete,
 		OnFailure = t.OnFailure,
+		VerifyExtract = t.VerifyExtract,
 		Extract = t.Extract,
 		Path = t.Path and (t.Path:find("^...?0:") and t.Path or ("ux0:data/noboru/" .. t.Path)) or IMAGE_CACHE_PATH,
 		Retry = 3,

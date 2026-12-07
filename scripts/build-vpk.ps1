@@ -45,6 +45,16 @@ try {
             [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
                 $zip, $files[$name], $name, [IO.Compression.CompressionLevel]::Optimal)
         }
+        $manifest = $zip.CreateEntry('update-manifest.txt')
+        $writer = [IO.StreamWriter]::new($manifest.Open(), [Text.UTF8Encoding]::new($false))
+        try {
+            $writer.NewLine = "`n"
+            foreach ($name in $files.Keys) {
+                $writer.WriteLine(("{0}`t{1}" -f (Get-Item -LiteralPath $files[$name]).Length, $name))
+            }
+        } finally {
+            $writer.Dispose()
+        }
     } finally {
         $zip.Dispose()
     }
@@ -62,7 +72,7 @@ try {
                 }
             }
         }
-        if ($zip.Entries.Count -ne $files.Count + $seenDirectories.Count) { throw 'Incomplete Vita package.' }
+        if ($zip.Entries.Count -ne $files.Count + $seenDirectories.Count + 1) { throw 'Incomplete Vita package.' }
         foreach ($name in $files.Keys) {
             $entry = $zip.GetEntry($name)
             if ($null -eq $entry -or $entry.Length -ne (Get-Item -LiteralPath $files[$name]).Length) {
