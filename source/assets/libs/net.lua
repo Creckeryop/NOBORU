@@ -15,6 +15,8 @@ local bytes = 0
 local uniques = {}
 
 local getAsyncResult = System.getAsyncResult
+local getImageResult = Graphics.getAsyncResult or System.getAsyncResult
+local getImageState = Graphics.getAsyncState or System.getAsyncState
 local closeFile = System.closeFile
 local deleteFile = System.deleteFile
 local openFile = System.openFile
@@ -39,7 +41,8 @@ function Threads.update()
 		Network.init()
 		is_net_inited = true
 	end
-	if (#orderList == 0 and not currentTask) or System.getAsyncState() == 0 then
+	local waitingForImage = currentTask and (currentTask.Type == "ImageLoad" or currentTask.Type == "ImageLoadTable")
+	if (#orderList == 0 and not currentTask) or (waitingForImage and getImageState() == 0) or (not waitingForImage and System.getAsyncState() == 0) then
 		return
 	end
 	if not currentTask then
@@ -128,6 +131,9 @@ function Threads.update()
 	else
 		Console.write("(" .. currentTask.Type .. ")" .. (currentTask.Link or currentTask.Path or currentTask.UniqueKey), Color.new(0, 255, 0))
 		local saveFunction = function()
+			if (currentTask.Type == "UnZip" or currentTask.Type == "UnZipFile") and System.getAsyncState() < 0 then
+				error("Archive extraction failed")
+			end
 			TRASH.Type = currentTask.Type
 			TRASH.Link = currentTask.Link
 			if currentTask.Type == "StringRequest" then
@@ -239,7 +245,7 @@ function Threads.update()
 			elseif currentTask.Type == "ImageLoad" then
 				if doesFileExist(currentTask.Path) then
 					if currentTask.Animated then
-						local res = getAsyncResult()
+						local res = getImageResult()
 						if res ~= nil then
 							local gif = Graphics.returnGif(res)
 							if gif ~= nil then
@@ -255,7 +261,7 @@ function Threads.update()
 							end
 						end
 					else
-						currentTask.Table[currentTask.Index] = Image:new(getAsyncResult(), FILTER_LINEAR)
+						currentTask.Table[currentTask.Index] = Image:new(getImageResult(), FILTER_LINEAR)
 					end
 					currentTask.Final = true
 				else
@@ -279,11 +285,11 @@ function Threads.update()
 				elseif currentTask.Image.i < currentTask.Image.Parts then
 					currentTask.Image.i = currentTask.Image.i + 1
 					if currentTask.Table[currentTask.Index] == TRASH.Garbadge then
-						TRASH.Garbadge = Image:new(getAsyncResult())
+						TRASH.Garbadge = Image:new(getImageResult())
 						TRASH.Type = "ImageLoadTable2"
 						return
 					end
-					currentTask.Table[currentTask.Index][currentTask.Image.i] = Image:new(getAsyncResult(), FILTER_LINEAR)
+					currentTask.Table[currentTask.Index][currentTask.Image.i] = Image:new(getImageResult(), FILTER_LINEAR)
 					if not currentTask.Table[currentTask.Index][currentTask.Image.i] then
 						error("error with part function")
 					else
@@ -341,6 +347,7 @@ function Threads.update()
 				table.insert(orderList, currentTask)
 			else
 				uniques[currentTask.UniqueKey] = nil
+				if currentTask.OnFailure then currentTask.OnFailure(err) end
 			end
 			currentTask = nil
 		end
@@ -432,6 +439,7 @@ local function taskete(uniqueKey, t, foo)
 		Animated = t.Animated,
 		OnComplete = t.OnComplete,
 		OnFinalComplete = t.OnFinalComplete,
+		OnFailure = t.OnFailure,
 		Extract = t.Extract,
 		Path = t.Path and (t.Path:find("^...?0:") and t.Path or ("ux0:data/noboru/" .. t.Path)) or IMAGE_CACHE_PATH,
 		Retry = 3,

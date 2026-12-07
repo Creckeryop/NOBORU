@@ -45,7 +45,7 @@ local function listManga(page, manga, search, filter)
 		local entry = entries[path] or {}
 		entries[path] = entry
 		local cover = contents:match('data%-src="(https://[^"?]+)')
-		if cover and not cover:lower():match("%.webp$") then entry.cover = cover end
+		if cover then entry.cover = cover end
 		local title = contents:match('class="[^"]*line%-clamp%-2[^"]*"[^>]*>(.-)</div>')
 		if title and not entry.added then
 			local name = plainText(title)
@@ -69,7 +69,7 @@ local function listHome(page, manga, featured)
 	local covers, seen = {}, {}
 	for id, contents in html:gmatch('<a%s+href="/chapters/(%d+)%-[^"]+"[^>]*>(.-)</a>') do
 		local cover = contents:match('data%-src="(https://[^"?]+)')
-		if cover and not cover:lower():match("%.webp$") then covers[id] = cover end
+		if cover then covers[id] = cover end
 	end
 	for id, slug, name in html:gmatch('<a%s+href="/manga/(%d+)/([^"]+)"[^>]*>%s*<div[^>]*>([^<]+)') do
 		if not seen[id] then
@@ -120,7 +120,7 @@ function mangaPill:prepareChapter(chapter, pages)
 	local html = FetchCatalogString(self.Link .. "/chapters/" .. chapter.Link)
 	for image in html:gmatch('<img[^>]-class="js%-page"[^>]-data%-src="(https://[^"]+)"') do
 		local path = image:match("^[^?]+"):lower()
-		if path:match("%.jpe?g$") or path:match("%.png$") then
+		if path:match("%.jpe?g$") or path:match("%.png$") or path:match("%.webp$") then
 			pages[#pages + 1] = {Link = image}
 		else
 			for i = #pages, 1, -1 do pages[i] = nil end

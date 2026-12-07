@@ -8,7 +8,7 @@ Application for PlayStation Vita to read manga or comics<br>
 <br>
 ![Screenshots](/res/screenshots.gif)
 ## Features
-* Bundled MangaPill and Weeb Central catalogs
+* Bundled catalogs for multiple languages, including MangaPill, Weeb Central, MangaLect, ZonaTMO, Olympus, WEBTOON, ToonBR and Terra Historicus
 * Build-in self-updater, so you don't need to download new version at VitaDB or GitHub
 * Manga / Comics reader
 * Manga / Comics downloading
@@ -23,13 +23,13 @@ Application for PlayStation Vita to read manga or comics<br>
 * Custom settings for manga / comics (Orientation, Read Direction, Zoom mode)
 * A large number of settings that will help you customize the application for yourself
 
-## Catalogs in version 0.912
+## Catalogs
 
-MangaPill and Weeb Central provide English catalogs. The interface language and preferred catalog language are separate settings.
+MangaPill and Weeb Central provide English catalogs. MangaLect, ZonaTMO and Olympus provide Spanish catalogs. WEBTOON is available in English, Spanish, French and German, ToonBR in Brazilian Portuguese, and Terra Historicus in Chinese. The interface language and preferred catalog language are separate settings. Adult catalogs are hidden unless enabled in catalog settings.
 
 The catalogs are included in the VPK. Weeb Central lists recent series and supports the chapters shown on each series page. Its complete chapter list may be blocked by the site. Press Triangle in the Catalogs tab to reload them. The old `ux0:data/noboru/parsers/` directory is left on disk. For a catalog you installed yourself, copy its Lua file to `ux0:data/noboru/custom-parsers/` and reload the catalogs. MangaSee was retired after its move to Weeb Central, so its old adapter is absent from this release. Library entries and downloaded chapters use the existing storage layout.
 
-The reader uses JPEG and PNG files from these online catalogs. This package uses the existing Vita executable.
+The reader supports JPEG, PNG, GIF and WebP. The Vita runtime is based on [Garryth69/lpp-vita engine-2026.11.24b](https://github.com/Garryth69/lpp-vita/releases/tag/engine-2026.11.24b), a GPL-3.0 fork of Noboru’s runtime with libwebp. The runtime and WebP support were tested on PS Vita with the 0.919 build.
 
 Report catalog issues in [this fork](https://github.com/ChaviAlmeida/NOBORU/issues) with the language, title, chapter, and page that failed.
 ## Table of Contents
@@ -67,7 +67,7 @@ So if you want to add your manga to library, you have four ways:
 
 Also if you want to read .cbz file directly you can just open file in import section<br><br>
 <b>Requirements to .cbz or .zip file:</b>
-* Names of images should end with .jpg .jpeg .png .bmp or .gif (webp not supported yet)
+* Names of images should end with .jpg .jpeg .png .bmp .gif or .webp
 
 <b>Requirements to folders:</b>
 * No extra (non-image) files
@@ -102,7 +102,7 @@ If you want to backup, here's what you can backup
 - **Reader doesn't load some images**
     - Please create Issue and describe how you have come to this (Parser you used, Manga, Chapter and page). This app supports only JPEG, BMP and PNG formats. Make sure that image that you load isn't a gif or else. You can check network address through debug console.
 - **I downloaded app and can't see any catalogs**
-    - Check the app version in Settings. Version 0.912 includes the catalogs in the VPK. In Catalogs, press Triangle to reload them.
+    - Check the app version in Settings. The VPK includes its catalogs. In Catalogs, press Triangle to reload them.
 - **How to setup proxy?**
     - You can write ip address like '192.169.0.1' or you can specify your proxy kind like 'socks5h://192.168.0.1' or "http", "https", "socks4a", "socks5", "socks5h"
 - **Application is lagging sometimes, when new manga is appearing**

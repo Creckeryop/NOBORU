@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.917,
+	Version = 0.920,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -107,6 +107,11 @@ local function UpdateApp()
 				Type = "UnZip",
 				DestPath = "ux0:data/noboru/NOBORU",
 				Path = "NOBORU.vpk",
+				OnFailure = function(err)
+					Console.error("Update extraction failed: " .. tostring(err))
+					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+					is_app_updating = false
+				end,
 				OnComplete = function()
 					if not doesFileExist("ux0:data/noboru/NOBORU/eboot.bin") or not doesFileExist("ux0:data/noboru/NOBORU/sce_sys/param.sfo") then
 						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
@@ -119,7 +124,7 @@ local function UpdateApp()
 					copyFile("app0:updater/eboot.bin", "ux0:data/noboru/pkg/eboot.bin")
 					copyFile("app0:updater/param.sfo", "ux0:data/noboru/pkg/sce_sys/param.sfo")
 					local installed, installError = pcall(installApp, "ux0:data/noboru/pkg")
-					if not installed or not checkInstalledApp("NOBORUPDT") then
+					if not installed or installError == false or not checkInstalledApp("NOBORUPDT") then
 						Console.error("Updater installation failed: " .. tostring(installError))
 						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 						is_app_updating = false
@@ -578,54 +583,72 @@ SettingsFunctions = {
 		ChapterSaver.clear()
 	end,
 	CheckUpdate = function()
-		if Threads.netActionUnSafe(Network.isWifiEnabled) then
-			local file = {}
-			Threads.insertTask(
-				"CheckLatestVersion",
-				{
-					Type = "StringRequest",
-					Link = "https://api.github.com/repos/ChaviAlmeida/NOBORU/releases/latest",
-					Table = file,
-					Index = "string",
-					OnComplete = function()
-						local content = file.string or ""
-						local release = Json.decode(content)
-						local latestVersion = type(release) == "table" and tonumber((release.tag_name or ""):match("^v?([0-9.]+)$"))
-						local asset
-						if latestVersion and type(release.assets) == "table" then
-							for _, candidate in ipairs(release.assets) do
-								if type(candidate.name) == "string" and candidate.name:lower():match("%.vpk$") and
-									type(candidate.browser_download_url) == "string" and
-									candidate.browser_download_url:match("^https://github%.com/ChaviAlmeida/NOBORU/releases/download/") and
-									tonumber(candidate.size) and candidate.size > 1000 then
-									asset = candidate
-									break
-								end
-							end
-						end
-						if not asset then
-							Console.error("Update check: invalid release or missing VPK (" .. #content .. " bytes)")
-							Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+		if not Threads.netActionUnSafe(Network.isWifiEnabled) then
+			Notifications.push(Language[settings.Language].SETTINGS.NoConnection)
+			return
+		end
+		local function showRelease(version, url, size, body)
+			lastVpkLink = url
+			lastVpkBytes = size
+			lastVpkSize = size and string.format("%.2f MB", size / (1024 * 1024)) or "NaN"
+			settings.LateVersion = version
+			changesText = body or ""
+			if version > settings.Version then
+				Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. version .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
+				Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. version)
+			else
+				Notifications.push(Language[settings.Language].SETTINGS.LatestVersion .. version)
+			end
+		end
+
+		local function checkReleasePage()
+			local page = {}
+			Threads.insertTask("CheckReleasePage", {
+				Type = "StringRequest",
+				Link = "https://github.com/ChaviAlmeida/NOBORU/releases/latest",
+				Table = page,
+				Index = "string",
+				OnComplete = function()
+					local html = page.string or ""
+					local tag = html:match('property="og:url" content="/ChaviAlmeida/NOBORU/releases/tag/(v?[%d%.]+)"')
+					local version = tag and tonumber(tag:match("^v?([%d%.]+)$"))
+					if not version then
+						Console.error("Update check: release page unavailable (" .. #html .. " bytes)")
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+						return
+					end
+					showRelease(version, "https://github.com/ChaviAlmeida/NOBORU/releases/download/" .. tag .. "/Noboru.vpk", nil)
+				end
+			})
+		end
+
+		local file = {}
+		Threads.insertTask("CheckLatestVersion", {
+			Type = "StringRequest",
+			Link = "https://api.github.com/repos/ChaviAlmeida/NOBORU/releases/latest",
+			Table = file,
+			Index = "string",
+			OnComplete = function()
+				local content = file.string or ""
+				local release = Json.decode(content)
+				local version = type(release) == "table" and type(release.tag_name) == "string" and tonumber(release.tag_name:match("^v?([%d%.]+)$"))
+				if version and type(release.assets) == "table" then
+					for _, asset in ipairs(release.assets) do
+						if type(asset.name) == "string" and asset.name:lower():match("%.vpk$") and
+							type(asset.browser_download_url) == "string" and
+							asset.browser_download_url:match("^https://github%.com/ChaviAlmeida/NOBORU/releases/download/") and
+							type(asset.size) == "number" and asset.size > 1000 then
+							showRelease(version, asset.browser_download_url, asset.size, type(release.body) == "string" and release.body or "")
 							return
 						end
-						lastVpkLink = asset.browser_download_url
-						lastVpkBytes = asset.size
-						lastVpkSize = string.format("%.2f MB", asset.size / (1024 * 1024))
-						settings.LateVersion = latestVersion
-						changesText = type(release.body) == "string" and release.body or ""
-						if latestVersion > settings.Version then
-							Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. latestVersion .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
-							Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. latestVersion)
-						else
-							Notifications.push(Language[settings.Language].SETTINGS.LatestVersion .. latestVersion)
-						end
 					end
-				}
-			)
-		else
-			Notifications.push(Language[settings.Language].SETTINGS.NoConnection)
-		end
+				end
+				Console.error("Update API unavailable (" .. #content .. " bytes), checking release page")
+				checkReleasePage()
+			end
+		})
 	end,
+
 	CheckDonators = function()
 		if Threads.netActionUnSafe(Network.isWifiEnabled) then
 			Threads.insertTask(

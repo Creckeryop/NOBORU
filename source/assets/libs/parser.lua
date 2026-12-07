@@ -141,9 +141,10 @@ function LoadCatalogParsers()
 	loadParsersFrom("app0:parsers/")
 end
 
-function FetchCatalogString(url)
+function FetchCatalogString(url, options)
 	local response = {}
-	Threads.insertTask(response, {Type = "StringRequest", Link = url, Table = response, Index = "string"})
+	options = options or {}
+	Threads.insertTask(response, {Type = "StringRequest", Link = url, Table = response, Index = "string", Header1 = options.Header1, Cookie = options.Cookie})
 	while Threads.check(response) do
 		coroutine.yield(false)
 	end

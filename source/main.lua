@@ -8,6 +8,7 @@ if logo then
 end
 Graphics.termBlend()
 
+Json = dofile("app0:assets/libs/json.lua")
 loadlib("utils")
 loadlib("globals")
 loadlib("browser")
@@ -26,7 +27,6 @@ loadlib("parserhandler")
 loadlib("settings")
 loadlib("database")
 loadlib("parser")
-Json = dofile("app0:assets/libs/json.lua")
 loadlib("catalogs")
 loadlib("extra")
 loadlib("details")
