@@ -75,6 +75,31 @@ function Cache.addManga(manga, chapters)
 	end
 end
 
+local thumbnailUses = {}
+local thumbnailClock = 0
+
+function Cache.getThumbnailPath(manga)
+	local directory = "ux0:data/noboru/cache/thumbnails"
+	if not doesDirExist(directory) then createDirectory(directory) end
+	local hash = 5381
+	local identity = manga.ParserID .. manga.Link .. (manga.ImageLink or "")
+	for i = 1, #identity do hash = (hash * 33 + identity:byte(i)) % 4294967296 end
+	local name = string.format("%08x.image", hash)
+	thumbnailClock = thumbnailClock + 1
+	thumbnailUses[name] = thumbnailClock
+	local entries = listDirectory(directory) or {}
+	if #entries >= 128 and not doesFileExist(directory .. "/" .. name) then
+		table.sort(entries, function(a,b) return (thumbnailUses[a.name] or 0) < (thumbnailUses[b.name] or 0) end)
+		for i = 1, #entries - 127 do
+			if not entries[i].directory then
+				deleteFile(directory .. "/" .. entries[i].name)
+				thumbnailUses[entries[i].name] = nil
+			end
+		end
+	end
+	return "cache/thumbnails/" .. name
+end
+
 ---@param manga table
 ---Removes given `manga` from cache
 function Cache.removeManga(manga)
@@ -389,6 +414,7 @@ end
 ---@param mode string | '"notlibrary"' | '"all"'
 ---Clears cache in specific `mode`
 function Cache.clear(mode)
+	ParserManager.clearChapterCache()
 	mode = mode or "notlibrary"
 	if mode == "notlibrary" then
 		local d = listDirectory("ux0:data/noboru/cache") or {}
@@ -428,3 +454,4 @@ function Cache.clear(mode)
 	is_history_updated = true
 	Cache.save()
 end
+

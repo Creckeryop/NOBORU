@@ -254,6 +254,7 @@ end
 function Details.setManga(manga)
 	if manga then
 		selectedManga = manga
+		Catalogs.pauseCovers(manga)
 		status = "START"
 		oldFade = 1
 		slider.Y = -50
@@ -662,3 +663,4 @@ end
 function Details.getManga()
 	return selectedManga
 end
+

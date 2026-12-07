@@ -1,7 +1,7 @@
 Settings = {
 	Language = "Default",
 	Theme = "Light",
-	Version = 0.922,
+	Version = 0.923,
 	NSFW = false,
 	Orientation = "Horizontal",
 	ZoomReader = "Smart",
@@ -59,6 +59,8 @@ local createDirectory = System.createDirectory
 local installApp = System.installApp
 local launchApp = System.launchApp
 local checkInstalledApp = CheckInstalledApp
+local listZip = System.listZip
+local getFreeSpace = System.getFreeSpace
 local removeDirectory = RemoveDirectory
 
 local is_app_updating = false
@@ -119,6 +121,63 @@ local function validateUpdateFiles(directory)
 	return true
 end
 
+local function extractUpdate(onComplete, onFailure)
+	local archive = "ux0:data/noboru/NOBORU.vpk"
+	local directory = "ux0:data/noboru/NOBORU"
+	local ok, entries = pcall(listZip, archive)
+	if not ok or type(entries) ~= "table" or #entries == 0 then
+		onFailure("Cannot list update package")
+		return false
+	end
+	local total = 0
+	for _, entry in ipairs(entries) do
+		if type(entry.name) ~= "string" or entry.name:find("..", 1, true) or
+			entry.name:find(":", 1, true) or entry.name:find("\\", 1, true) or entry.name:find("^/") then
+			onFailure("Invalid update path")
+			return false
+		end
+		total = total + (tonumber(entry.size) or 0)
+	end
+	if getFreeSpace and getFreeSpace("ux0:") < total * 2 + 10 * 1024 * 1024 then
+		onFailure("Insufficient free space for update")
+		return false
+	end
+	removeDirectory(directory)
+	createDirectory(directory)
+	local index = 0
+	local function nextFile()
+		index = index + 1
+		while entries[index] and entries[index].directory do index = index + 1 end
+		local entry = entries[index]
+		if not entry then onComplete(); return end
+		local prefix = directory
+		for part in entry.name:gmatch("([^/]+)/") do
+			prefix = prefix .. "/" .. part
+			if not doesDirExist(prefix) then createDirectory(prefix) end
+			if not doesDirExist(prefix) then onFailure("Cannot create " .. prefix); return end
+		end
+		local destination = directory .. "/" .. entry.name
+		Console.write("Update file " .. index .. "/" .. #entries .. ": " .. entry.name)
+		Threads.insertTask("ExtractingApp", {
+			Type = "UnZipFile",
+			Path = archive,
+			Extract = entry.name,
+			DestPath = destination,
+			OnFailure = onFailure,
+			OnComplete = function()
+				if not doesFileExist(destination) then onFailure("Missing " .. entry.name); return end
+				local file = openFile(destination, FREAD)
+				local length = sizeFile(file)
+				closeFile(file)
+				if length ~= entry.size then onFailure("Incomplete " .. entry.name); return end
+				nextFile()
+			end
+		})
+	end
+	nextFile()
+	return true
+end
+
 ---Unpacks downloaded NOBORU.vpk and installing it
 local function UpdateApp()
 	local notify = Notifications ~= nil
@@ -134,51 +193,43 @@ local function UpdateApp()
 			return
 		end
 		closeFile(fh)
-		removeDirectory("ux0:data/noboru/NOBORU")
 		if notify then
 			Notifications.push(Language[settings.Language].SETTINGS.UnzipingVPK)
 			Notifications.push(Language[settings.Language].SETTINGS.PleaseWait, 60000)
 		end
-		Threads.insertTask(
-			"ExtractingApp",
-			{
-				Type = "UnZip",
-				VerifyExtract = true,
-				DestPath = "ux0:data/noboru/NOBORU",
-				Path = "NOBORU.vpk",
-				OnFailure = function(err)
-					Console.error("Update extraction failed: " .. tostring(err))
+		extractUpdate(
+			function()
+				if not validateUpdateFiles("ux0:data/noboru/NOBORU") then
 					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 					is_app_updating = false
-				end,
-				OnComplete = function()
-					if not validateUpdateFiles("ux0:data/noboru/NOBORU") then
-						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
-						is_app_updating = false
-						return
-					end
-					removeDirectory("ux0:data/noboru/pkg")
-					createDirectory("ux0:data/noboru/pkg")
-					createDirectory("ux0:data/noboru/pkg/sce_sys")
-					copyFile("app0:updater/eboot.bin", "ux0:data/noboru/pkg/eboot.bin")
-					copyFile("app0:updater/param.sfo", "ux0:data/noboru/pkg/sce_sys/param.sfo")
-					local installed, installError = pcall(installApp, "ux0:data/noboru/pkg")
-					if not installed or installError == false or not checkInstalledApp("NOBORUPDT") then
-						Console.error("Updater installation failed: " .. tostring(installError))
-						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
-						is_app_updating = false
-						return
-					end
-					Console.write("Updater installed, launching NOBORUPDT")
-					local launched, launchError = pcall(launchApp, "NOBORUPDT")
-					is_app_updating = false
-					if not launched then
-						Console.error("Updater launch failed: " .. tostring(launchError))
-						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
-						is_app_updating = false
-					end
+					return
 				end
-			}
+				removeDirectory("ux0:data/noboru/pkg")
+				createDirectory("ux0:data/noboru/pkg")
+				createDirectory("ux0:data/noboru/pkg/sce_sys")
+				copyFile("app0:updater/eboot.bin", "ux0:data/noboru/pkg/eboot.bin")
+				copyFile("app0:updater/param.sfo", "ux0:data/noboru/pkg/sce_sys/param.sfo")
+				local installed, installError = pcall(installApp, "ux0:data/noboru/pkg")
+				if not installed or installError == false or not checkInstalledApp("NOBORUPDT") then
+					Console.error("Updater installation failed: " .. tostring(installError))
+					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+					is_app_updating = false
+					return
+				end
+				Console.write("Updater installed, launching NOBORUPDT")
+				local launched, launchError = pcall(launchApp, "NOBORUPDT")
+				is_app_updating = false
+				if not launched then
+					Console.error("Updater launch failed: " .. tostring(launchError))
+					Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+					is_app_updating = false
+				end
+			end,
+			function(err)
+				Console.error("Update extraction failed: " .. tostring(err))
+				Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
+				is_app_updating = false
+			end
 		)
 	end
 	if notify and not Threads.check("ExtractingApp") then
@@ -564,6 +615,11 @@ function settings.updateApp()
 					Path = "NOBORU.vpk",
 					OnComplete = function()
 						UpdateApp()
+					end,
+					OnFailure = function(err)
+						Console.error("Update download failed: " .. tostring(err))
+						is_app_updating = false
+						Notifications.push(Language[settings.Language].SETTINGS.FailedToUpdate)
 					end
 				}
 			)
@@ -838,3 +894,4 @@ SettingsFunctions = {
 		settings.LoadSummary = not settings.LoadSummary
 	end
 }
+

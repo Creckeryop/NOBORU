@@ -148,7 +148,13 @@ function FetchCatalogString(url, options)
 	while Threads.check(response) do
 		coroutine.yield(false)
 	end
-	return response.string or ""
+	local body = response.string or ""
+	Console.write("Catalog HTTP " .. tostring(response.HttpStatus or "?") .. " (" .. #body .. " bytes): " .. url)
+	if body == "" or (response.HttpStatus and response.HttpStatus >= 400) then
+		Console.error("HTTP " .. tostring(response.HttpStatus or "?") .. ": " .. url)
+		if response.HttpError and response.HttpError ~= "" then Console.error(response.HttpError) end
+	end
+	return body
 end
 
 function GetCatalogImageHeader(manga)
@@ -161,3 +167,4 @@ function EncodeCatalogQuery(value)
 		return string.format("%%%02X", byte:byte())
 	end))
 end
+

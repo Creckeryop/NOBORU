@@ -15,6 +15,7 @@ local bytes = 0
 local uniques = {}
 
 local getAsyncResult = System.getAsyncResult
+local getLastResponse = Network.getLastResponse
 local getImageResult = Graphics.getAsyncResult or System.getAsyncResult
 local getImageState = Graphics.getAsyncState or System.getAsyncState
 local closeFile = System.closeFile
@@ -138,6 +139,11 @@ function Threads.update()
 			TRASH.Link = currentTask.Link
 			if currentTask.Type == "StringRequest" then
 				currentTask.Table[currentTask.Index] = getAsyncResult() or ""
+				if getLastResponse then
+					local response = getLastResponse()
+					currentTask.Table.HttpStatus = response.status
+					currentTask.Table.HttpError = response.error
+				end
 				local len = #currentTask.Table[currentTask.Index]
 				if len > 0 then
 					bytes = bytes + len
@@ -566,3 +572,4 @@ function Threads.getNonSkipTasksNum()
 	end
 	return c + (currentTask and currentTask.Type ~= "Skip" and 1 or 0)
 end
+

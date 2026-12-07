@@ -11,6 +11,9 @@ local order = {}
 local currentTask = nil
 local trash = {}
 local uniques = {}
+local chapterCache = {}
+local chapterKeys = {}
+local chapterTimer = Timer and Timer.new and Timer.new()
 
 ---Updates ParserManager functions
 function ParserManager.update()
@@ -119,6 +122,20 @@ end
 ---
 ---Chapter info table is a list of `{Name: string, Link: string, Manga: table}` values
 function ParserManager.getChaptersAsync(manga, Table, Insert)
+	local key = manga.ParserID .. ":" .. manga.Link
+	local saved = chapterCache[key]
+	local now = chapterTimer and Timer.getTime(chapterTimer) or 0
+	if saved and chapterTimer and now - saved.time < 300000 then
+		for i, chapter in ipairs(saved.chapters) do
+			local copy = {}
+			for field, value in pairs(chapter) do copy[field] = value end
+			copy.Manga = manga
+			Table[i] = copy
+		end
+		Table.Description = saved.description
+		Table.Done = true
+		return
+	end
 	local parser = GetParserByID(manga.ParserID)
 	if not parser or uniques[Table] then
 		return
@@ -127,6 +144,18 @@ function ParserManager.getChaptersAsync(manga, Table, Insert)
 		Type = "Chapters",
 		F = function()
 			parser:getChapters(manga, Table)
+			if #Table > 0 and chapterTimer then
+				local chapters = {}
+				for i, chapter in ipairs(Table) do
+					chapters[i] = {}
+					for field, value in pairs(chapter) do
+						if field ~= "Manga" and field ~= "Pages" then chapters[i][field] = value end
+					end
+				end
+				if not chapterCache[key] then chapterKeys[#chapterKeys + 1] = key end
+				chapterCache[key] = {time = Timer.getTime(chapterTimer), chapters = chapters, description = Table.Description}
+				if #chapterKeys > 8 then chapterCache[table.remove(chapterKeys, 1)] = nil end
+			end
 		end,
 		Table = Table
 	}
@@ -350,3 +379,9 @@ function ParserManager.clear()
 		Network.stopCurrentDownload()
 	end
 end
+
+function ParserManager.clearChapterCache()
+	chapterCache = {}
+	chapterKeys = {}
+end
+

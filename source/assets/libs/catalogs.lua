@@ -105,14 +105,14 @@ end
 local function loadMangaImage(manga)
 	if CustomCovers.hasCustomCover(manga) then
 		local customCoverPath = "ux0:data/noboru/cache/" .. Cache.getKey(manga) .. "/custom_cover.image"
-		if doesFileExist(customCoverPath) and System.getPictureResolution(customCoverPath) or -1 > 0 then
+		if doesFileExist(customCoverPath) and (System.getPictureResolution(customCoverPath) or -1) > 0 then
 			Threads.addTask(
 				manga,
 				{
 					Type = "Image",
 					Path = customCoverPath,
 					Table = manga,
-					MaxHeight = MANGA_HEIGHT * 2,
+					MaxHeight = MANGA_HEIGHT,
 					Index = "newImage",
 					OnFinalComplete = function()
 						if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -137,7 +137,7 @@ local function loadMangaImage(manga)
 						Type = "Image",
 						Path = customCoverPath,
 						Table = manga,
-						MaxHeight = MANGA_HEIGHT * 2,
+						MaxHeight = MANGA_HEIGHT,
 						Index = "newImage",
 						OnFinalComplete = function()
 							if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -170,7 +170,7 @@ local function loadMangaImage(manga)
 												Type = "Image",
 												Path = customCoverPath,
 												Table = manga,
-												MaxHeight = MANGA_HEIGHT * 2,
+												MaxHeight = MANGA_HEIGHT,
 												Index = "newImage",
 												OnFinalComplete = function()
 													if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -200,7 +200,7 @@ local function loadMangaImage(manga)
 									Type = "Image",
 									Path = customCoverPath,
 									Table = manga,
-									MaxHeight = MANGA_HEIGHT * 2,
+									MaxHeight = MANGA_HEIGHT,
 									Index = "newImage",
 									OnFinalComplete = function()
 										if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -218,15 +218,15 @@ local function loadMangaImage(manga)
 			end
 		end
 	else
-		local path = manga.Path or ("cache/" .. Cache.getKey(manga) .. "/cover.image")
-		if path and doesFileExist("ux0:data/noboru/" .. path) and System.getPictureResolution("ux0:data/noboru/" .. path) or -1 > 0 then
+		local path = manga.Path or (Cache.isCached(manga) and ("cache/" .. Cache.getKey(manga) .. "/cover.image") or Cache.getThumbnailPath(manga))
+		if path and doesFileExist("ux0:data/noboru/" .. path) and (System.getPictureResolution("ux0:data/noboru/" .. path) or -1) > 0 then
 			Threads.addTask(
 				manga,
 				{
 					Type = "Image",
 					Path = path,
 					Table = manga,
-					MaxHeight = MANGA_HEIGHT * 2,
+					MaxHeight = MANGA_HEIGHT,
 					Index = "newImage",
 					OnFinalComplete = function()
 						if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -254,21 +254,36 @@ local function loadMangaImage(manga)
 						end
 						manga.Image = manga.newImage
 					end,
-					MaxHeight = MANGA_HEIGHT * 2,
-					Path = Cache.isCached(manga) and path or nil
+					MaxHeight = MANGA_HEIGHT,
+					Path = path
 				}
 			)
 		end
 	end
 end
 
+function Catalogs.pauseCovers(selected)
+	local retained = {}
+	for _, index in ipairs(downloadedImages) do
+		local manga = currentMangaList[index]
+		if manga and manga ~= selected and Threads.check(manga) then
+			Threads.remove(manga)
+			manga.ImageDownload = nil
+		else
+			retained[#retained + 1] = index
+		end
+	end
+	downloadedImages = retained
+end
+
 local function UpdateMangas()
+	if Details.getStatus() ~= "END" then return end
 	if slider.V == 0 and Timer.getTime(touchTimer) > 200 then
 		local start = max(1, floor(slider.Y / (MANGA_HEIGHT + 6)) * 4 + 1)
-		if #downloadedImages > 12 then
+		if #downloadedImages > 8 then
 			local newTable = {}
 			for _, i in ipairs(downloadedImages) do
-				if i < start or i > min(#currentMangaList, start + 11) then
+				if i < start or i > min(#currentMangaList, start + 7) then
 					freeMangaImage(currentMangaList[i])
 				else
 					newTable[#newTable + 1] = i
@@ -276,12 +291,16 @@ local function UpdateMangas()
 			end
 			downloadedImages = newTable
 		end
-		for i = start, min(#currentMangaList, start + 11) do
+		local scheduled = 0
+		for i = start, min(#currentMangaList, start + 7) do
+			if Threads.getTasksNum() >= 2 then break end
 			local manga = currentMangaList[i]
 			if not manga.ImageDownload then
 				loadMangaImage(manga)
 				manga.ImageDownload = true
 				downloadedImages[#downloadedImages + 1] = i
+				scheduled = scheduled + 1
+				if scheduled == 2 then break end
 			end
 		end
 	else
@@ -474,7 +493,7 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 			if TOUCH_MODES.MODE == TOUCH_MODES.READ then
 				if status == "MANGA" or status == "LIBRARY" or status == "HISTORY" then
 					local start = max(1, floor((slider.Y - 20) / (MANGA_HEIGHT + 6)) * 4 + 1)
-					for i = start, min(#currentMangaList, start + 11) do
+					for i = start, min(#currentMangaList, start + 7) do
 						local lx = ((i - 1) % 4 - 2) * (MANGA_WIDTH + 6) + 610
 						local uy = floor((i - 1) / 4) * (MANGA_HEIGHT + 6) - slider.Y + 6
 						if oldtouch.x > lx and oldtouch.x < lx + MANGA_WIDTH and oldtouch.y > uy and oldtouch.y < uy + MANGA_HEIGHT then
@@ -1168,3 +1187,4 @@ function Catalogs.setStatus(newStatus)
 	end
 	Catalogs.terminate()
 end
+
