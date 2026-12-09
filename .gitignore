@@ -3,3 +3,4 @@
 *.velf
 *.o
 *.ini
+/.checks/

@@ -151,6 +151,7 @@ function ChapterSaver.downloadChapter(chapter, silent)
 						{
 							Type = "FileDownload",
 							Link = result.Link,
+							Header1 = result.Header1,
 							Path = FolderPath .. k .. "/" .. i .. ".image"
 						}
 					)
@@ -223,6 +224,13 @@ local listZip = System.listZip
 local extractFromZip = System.extractFromZip
 local rename = System.rename
 
+---@return boolean
+---Checks if `name` ends with .cbz or .zip (case-insensitive)
+local function isPackage(name)
+	local lower = name:lower()
+	return lower:find("%.cbz$") ~= nil or lower:find("%.zip$") ~= nil
+end
+
 function ChapterSaver.importManga(path)
 	local h, mn, s = getTime()
 	local _, d, mo, y = getDate()
@@ -247,7 +255,7 @@ function ChapterSaver.importManga(path)
 			local type
 			local tmp_dir = {}
 			for _, f in ipairs(dir) do
-				if f.directory or f.name:find("%.cbz") or f.name:find("%.zip") or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
+				if f.directory or isPackage(f.name) or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
 					tmp_dir[#tmp_dir + 1] = f
 				end
 			end
@@ -258,7 +266,7 @@ function ChapterSaver.importManga(path)
 					new_type = "folder"
 				elseif (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
 					new_type = "image"
-				elseif f.name:find("%.cbz$") or f.name:find("%.zip$") then
+				elseif isPackage(f.name) then
 					new_type = "package"
 				elseif not f.name:find("%.txt$") and not f.name:find("%.xml$") then
 					Notifications.push("ERROR: Unknown type of import pattern")
@@ -291,7 +299,7 @@ function ChapterSaver.importManga(path)
 					local dir_ = listDirectory(path .. "/" .. folder.name) or {}
 					tmp_dir = {}
 					for _, f in ipairs(dir_) do
-						if f.directory or f.name:find("%.cbz") or f.name:find("%.zip") or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
+						if f.directory or isPackage(f.name) or (System.getPictureResolution(path .. "/" .. folder.name .. "/" .. f.name) or -1) > 0 then
 							tmp_dir[#tmp_dir + 1] = f
 						end
 					end
@@ -406,7 +414,7 @@ function ChapterSaver.importManga(path)
 					local is_contain_images = false
 					for _, file in ipairs(zipDir) do
 						Console.write(file.name)
-						if file.name:find("%.jpeg$") or file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.bmp$")  or file.name:find("%.gif$") then
+						if file.name:find("%.jpeg$") or file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.bmp$")  or file.name:find("%.gif$") or file.name:find("%.webp$") then
 							if not is_cover_loaded then
 								extractFromZip(path .. "/" .. pack.name, file.name, "ux0:data/noboru/cache/" .. mk .. "/cover.image")
 								is_cover_loaded = true
@@ -440,7 +448,7 @@ function ChapterSaver.importManga(path)
 				Downloading[path] = nil
 			end
 		elseif doesFileExist(path) then
-			if path:find("%.cbz$") or path:find("%.zip$") then
+			if isPackage(path) then
 				Cache.addManga(Manga)
 				local mk = Cache.getKey(Manga)
 				local Chapter = {
@@ -450,6 +458,8 @@ function ChapterSaver.importManga(path)
 					Manga = Manga
 				}
 				local zipDir = listZip(path) or {}
+				-- Yield between heavy steps so a single import is spread over several frames
+				coroutine.yield()
 				table.sort(
 					zipDir,
 					function(a, b)
@@ -459,9 +469,10 @@ function ChapterSaver.importManga(path)
 				local is_cover_loaded = false
 				for _, file in ipairs(zipDir) do
 					Console.write(file.name)
-					if file.name:find("%.jpeg$") or file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.bmp$") or file.name:find("%.gif$") then
+					if file.name:find("%.jpeg$") or file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.bmp$") or file.name:find("%.gif$") or file.name:find("%.webp$") then
 						extractFromZip(path, file.name, "ux0:data/noboru/cache/" .. mk .. "/cover.image")
 						is_cover_loaded = true
+						coroutine.yield()
 						break
 					end
 				end
@@ -474,16 +485,18 @@ function ChapterSaver.importManga(path)
 					closeFile(fh)
 					allKeys[k] = true
 					Cache.saveChapters(Manga, {Chapter})
+					coroutine.yield()
 					Database.addManga(Manga)
+					coroutine.yield()
 					ChapterSaver.save()
 				else
 					Cache.removeManga(Manga)
-					Notifications(path .. "\nerror: no supported images found")
+					Notifications.push(path .. "\nerror: no supported images found")
 					Downloading[path].Fail = true
 				end
 				Downloading[path] = nil
 			else
-				Notifications(path .. "\nerror: this format not supported")
+				Notifications.push(path .. "\nerror: this format not supported")
 				Downloading[path].Fail = true
 				Downloading[path] = nil
 			end
@@ -668,7 +681,7 @@ function ChapterSaver.getChapter(chapter)
 				end
 			)
 			for _, file in ipairs(dir) do
-				if not file.directory and (file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.jpeg$") or file.name:find("%.bmp$") or file.name:find("%.gif$") or file.name:find("%.image$")) then
+				if not file.directory and (file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.jpeg$") or file.name:find("%.bmp$") or file.name:find("%.gif$") or file.name:find("%.webp$") or file.name:find("%.image$")) then
 					_table_[#_table_ + 1] = {
 						Path = chapter.Path .. "/" .. file.name
 					}
@@ -683,7 +696,7 @@ function ChapterSaver.getChapter(chapter)
 				end
 			)
 			for _, file in ipairs(zip) do
-				if not file.directory and (file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.jpeg$") or file.name:find("%.bmp$") or file.name:find("%.gif$")) then
+				if not file.directory and (file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.jpeg$") or file.name:find("%.bmp$") or file.name:find("%.gif$") or file.name:find("%.webp$")) then
 					_table_[#_table_ + 1] = {
 						Extract = file.name,
 						Path = chapter.Path
@@ -713,7 +726,7 @@ function ChapterSaver.getChapter(chapter)
 					end
 				)
 				for _, file in ipairs(zip) do
-					if not file.directory and (file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.jpeg$") or file.name:find("%.bmp$") or file.name:find("%.gif$")) then
+					if not file.directory and (file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.jpeg$") or file.name:find("%.bmp$") or file.name:find("%.gif$") or file.name:find("%.webp$")) then
 						_table_[#_table_ + 1] = {
 							Extract = file.name,
 							Path = lines[1]

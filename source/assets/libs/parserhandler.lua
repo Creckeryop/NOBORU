@@ -11,8 +11,9 @@ local order = {}
 local currentTask = nil
 local trash = {}
 local uniques = {}
-
-local doesFileExist = System.doesFileExist
+local chapterCache = {}
+local chapterKeys = {}
+local chapterTimer = Timer and Timer.new and Timer.new()
 
 ---Updates ParserManager functions
 function ParserManager.update()
@@ -28,7 +29,7 @@ function ParserManager.update()
 		end
 	else
 		if coroutine.status(currentTask.Update) == "dead" then
-			if currentTask.Type ~= "UpdateParsers" and currentTask.Type ~= "UpdateCounters" then
+			if currentTask.Type ~= "UpdateCounters" then
 				currentTask.Table.Done = true
 			end
 			uniques[currentTask.Table] = nil
@@ -62,7 +63,9 @@ function ParserManager.getMangaListAsync(mode, parser, i, Table, data, tag_data)
 		return
 	end
 	Console.write("Task created")
-	if mode == "Search" then
+	if mode == "Search" and parser.EncodeSearch then
+		data = EncodeCatalogQuery(data)
+	elseif mode == "Search" then
 		data = data:gsub("%%", "%%%%25"):gsub("!", "%%%%21"):gsub("#", "%%%%23"):gsub("%$", "%%%%24"):gsub("&", "%%%%26"):gsub("'", "%%%%27"):gsub("%(", "%%%%28"):gsub("%)", "%%%%29"):gsub("%*", "%%%%2A"):gsub("%+", "%%%%2B"):gsub(",", "%%%%2C"):gsub("%.", "%%%%2E"):gsub("/", "%%%%2F"):gsub(" ", "%+")
 	end
 	local T = {
@@ -119,6 +122,20 @@ end
 ---
 ---Chapter info table is a list of `{Name: string, Link: string, Manga: table}` values
 function ParserManager.getChaptersAsync(manga, Table, Insert)
+	local key = manga.ParserID .. ":" .. manga.Link
+	local saved = chapterCache[key]
+	local now = chapterTimer and Timer.getTime(chapterTimer) or 0
+	if saved and chapterTimer and now - saved.time < 300000 then
+		for i, chapter in ipairs(saved.chapters) do
+			local copy = {}
+			for field, value in pairs(chapter) do copy[field] = value end
+			copy.Manga = manga
+			Table[i] = copy
+		end
+		Table.Description = saved.description
+		Table.Done = true
+		return
+	end
 	local parser = GetParserByID(manga.ParserID)
 	if not parser or uniques[Table] then
 		return
@@ -127,6 +144,18 @@ function ParserManager.getChaptersAsync(manga, Table, Insert)
 		Type = "Chapters",
 		F = function()
 			parser:getChapters(manga, Table)
+			if #Table > 0 and chapterTimer then
+				local chapters = {}
+				for i, chapter in ipairs(Table) do
+					chapters[i] = {}
+					for field, value in pairs(chapter) do
+						if field ~= "Manga" and field ~= "Pages" then chapters[i][field] = value end
+					end
+				end
+				if not chapterCache[key] then chapterKeys[#chapterKeys + 1] = key end
+				chapterCache[key] = {time = Timer.getTime(chapterTimer), chapters = chapters, description = Table.Description}
+				if #chapterKeys > 8 then chapterCache[table.remove(chapterKeys, 1)] = nil end
+			end
 		end,
 		Table = Table
 	}
@@ -144,7 +173,11 @@ end
 ---Puts all helpful for parser links to `Table`
 function ParserManager.prepareChapter(chapter, Table, insert)
 	local parser = GetParserByID(chapter.Manga.ParserID)
-	if not parser or uniques[Table] then
+	if uniques[Table] then
+		return
+	end
+	if not parser then
+		Table.Done = true
 		return
 	end
 	local T = {
@@ -183,6 +216,7 @@ function ParserManager.loadPageImage(parserID, Link, Table, insert)
 				{
 					Type = "ImageDownload",
 					Link = Table.Link,
+					Header1 = Table.Header1,
 					Table = Table,
 					Index = "Image",
 					Animated = Settings.AnimatedGif
@@ -336,63 +370,6 @@ function ParserManager.remove(Table)
 	end
 end
 
----@param Table table
----@param Insert boolean
----Updates list of parsers from NOBORU-parsers GitHub page
-function ParserManager.updateParserList(Table, Insert)
-	if uniques["UpdateParsers"] then
-		return
-	end
-	local T = {
-		Type = "UpdateParsers",
-		F = function()
-			ClearParsers()
-			local file = {}
-			Threads.insertTask(
-				file,
-				{
-					Type = "StringRequest",
-					Link = "https://github.com/Creckeryop/NOBORU-parsers/tree/master/parsers",
-					Table = file,
-					Index = "string"
-				}
-			)
-			while Threads.check(file) do
-				coroutine.yield(false)
-			end
-			for name, path in file.string:gmatch('{"name":"([^"]-%.lua)","path":"(parsers/[^"]-)","contentType":"file"}') do
-				local link2row = "https://raw.githubusercontent.com/Creckeryop/NOBORU-parsers/master/" .. path
-				local path2row = "ux0:data/noboru/parsers/" .. name
-				Threads.addTask(
-					link2row,
-					{
-						Type = "FileDownload",
-						Link = link2row,
-						Path = "parsers/" .. name
-					}
-				)
-				while Threads.check(link2row) do
-					coroutine.yield(false)
-				end
-				if doesFileExist(path2row) then
-					local suc, err = pcall(dofile, path2row)
-					if not suc then
-						Console.error("Cant load " .. path2row .. ":" .. err)
-					end
-				end
-			end
-			Notifications.push(Language[Settings.Language].NOTIFICATIONS.REFRESH_COMPLETED)
-		end,
-		Table = "UpdateParsers"
-	}
-	if Insert then
-		table.insert(order, 1, T)
-	else
-		order[#order + 1] = T
-	end
-	uniques["UpdateParsers"] = T
-end
-
 ---Clears ParserManager tasks
 function ParserManager.clear()
 	order = {}
@@ -402,3 +379,9 @@ function ParserManager.clear()
 		Network.stopCurrentDownload()
 	end
 end
+
+function ParserManager.clearChapterCache()
+	chapterCache = {}
+	chapterKeys = {}
+end
+

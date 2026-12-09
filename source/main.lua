@@ -8,9 +8,7 @@ if logo then
 end
 Graphics.termBlend()
 
-local doesDirExist = System.doesDirExist
-local listDirectory = System.listDirectory
-local createDirectory = System.createDirectory
+Json = dofile("app0:assets/libs/json.lua")
 loadlib("utils")
 loadlib("globals")
 loadlib("browser")
@@ -29,6 +27,7 @@ loadlib("parserhandler")
 loadlib("settings")
 loadlib("database")
 loadlib("parser")
+loadlib("catalogstatus")
 loadlib("catalogs")
 loadlib("extra")
 loadlib("details")
@@ -41,6 +40,7 @@ loadlib("cache")
 loadlib("reader")
 loadlib("import")
 loadlib("parserchecker")
+loadlib("webserver")
 
 os = nil
 debug = nil
@@ -48,6 +48,7 @@ package = nil
 require = nil
 RemoveDirectory = nil
 CopyFile = nil
+CheckInstalledApp = nil
 
 System = {
 	getLanguage = System.getLanguage,
@@ -57,26 +58,7 @@ System = {
 	extractFromZipAsync = System.extractFromZipAsync
 }
 
-if doesDirExist("ux0:data/noboru/parsers") then
-	local path = "ux0:data/noboru/parsers/"
-	local files = listDirectory(path) or {}
-	for i = 1, #files do
-		local file = files[i]
-		if not file.directory then
-			local suc, err =
-				pcall(
-				function()
-					dofile(path .. file.name)
-				end
-			)
-			if not suc then
-				Console.error("Can't load " .. path .. ":" .. err)
-			end
-		end
-	end
-else
-	createDirectory("ux0:data/noboru/parsers")
-end
+LoadCatalogParsers()
 
 local fonts = {
 	FONT16,
@@ -181,6 +163,15 @@ while coroutine.status(f) ~= "dead" do
 end
 Timer.destroy(LoadingTimer)
 
+-- Loading is finished (settings, library and saved chapters are ready, so an upload can be
+-- imported). Threads.holdNetwork inside the start functions brings the network up.
+do
+	local suc, err = pcall(Settings.autoStartServers)
+	if not suc then
+		Console.error(err)
+	end
+end
+
 if Settings.RefreshLibAtStart then
 	ParserManager.updateCounters()
 end
@@ -247,6 +238,7 @@ end
 
 local function update()
 	Debug.update()
+	WebServer.update()
 	if fade == 0 then
 		Panel.update()
 		Threads.update()

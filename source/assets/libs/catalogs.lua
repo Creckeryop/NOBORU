@@ -2,6 +2,8 @@ Catalogs = {}
 Panels = {}
 
 local slider = CreateSlider()
+-- settings rows that print their current value under the title (description goes on the 2nd line)
+local SERVER_VALUE_ROWS = { WebServer = true, WebServerPort = true, AutoStartWebServer = true }
 local TOUCH_MODES = TOUCH_MODES
 
 local doesFileExist = System.doesFileExist
@@ -105,14 +107,14 @@ end
 local function loadMangaImage(manga)
 	if CustomCovers.hasCustomCover(manga) then
 		local customCoverPath = "ux0:data/noboru/cache/" .. Cache.getKey(manga) .. "/custom_cover.image"
-		if doesFileExist(customCoverPath) and System.getPictureResolution(customCoverPath) or -1 > 0 then
+		if doesFileExist(customCoverPath) and (System.getPictureResolution(customCoverPath) or -1) > 0 then
 			Threads.addTask(
 				manga,
 				{
 					Type = "Image",
 					Path = customCoverPath,
 					Table = manga,
-					MaxHeight = MANGA_HEIGHT * 2,
+					MaxHeight = MANGA_HEIGHT,
 					Index = "newImage",
 					OnFinalComplete = function()
 						if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -137,7 +139,7 @@ local function loadMangaImage(manga)
 						Type = "Image",
 						Path = customCoverPath,
 						Table = manga,
-						MaxHeight = MANGA_HEIGHT * 2,
+						MaxHeight = MANGA_HEIGHT,
 						Index = "newImage",
 						OnFinalComplete = function()
 							if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -170,7 +172,7 @@ local function loadMangaImage(manga)
 												Type = "Image",
 												Path = customCoverPath,
 												Table = manga,
-												MaxHeight = MANGA_HEIGHT * 2,
+												MaxHeight = MANGA_HEIGHT,
 												Index = "newImage",
 												OnFinalComplete = function()
 													if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -200,7 +202,7 @@ local function loadMangaImage(manga)
 									Type = "Image",
 									Path = customCoverPath,
 									Table = manga,
-									MaxHeight = MANGA_HEIGHT * 2,
+									MaxHeight = MANGA_HEIGHT,
 									Index = "newImage",
 									OnFinalComplete = function()
 										if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -218,15 +220,15 @@ local function loadMangaImage(manga)
 			end
 		end
 	else
-		local path = manga.Path or ("cache/" .. Cache.getKey(manga) .. "/cover.image")
-		if path and doesFileExist("ux0:data/noboru/" .. path) and System.getPictureResolution("ux0:data/noboru/" .. path) or -1 > 0 then
+		local path = manga.Path or (Cache.isCached(manga) and ("cache/" .. Cache.getKey(manga) .. "/cover.image") or Cache.getThumbnailPath(manga))
+		if path and doesFileExist("ux0:data/noboru/" .. path) and (System.getPictureResolution("ux0:data/noboru/" .. path) or -1) > 0 then
 			Threads.addTask(
 				manga,
 				{
 					Type = "Image",
 					Path = path,
 					Table = manga,
-					MaxHeight = MANGA_HEIGHT * 2,
+					MaxHeight = MANGA_HEIGHT,
 					Index = "newImage",
 					OnFinalComplete = function()
 						if manga.Image ~= nil and type(manga.Image) == "table" and manga.Image.Type == "image" then
@@ -236,7 +238,7 @@ local function loadMangaImage(manga)
 					end
 				}
 			)
-		else
+		elseif manga.ImageLink and manga.ImageLink ~= "" then
 			if Database.check(manga) and not Cache.isCached(manga) then
 				Cache.addManga(manga)
 			end
@@ -245,6 +247,7 @@ local function loadMangaImage(manga)
 				{
 					Type = "ImageDownload",
 					Link = manga.ImageLink,
+					Header1 = GetCatalogImageHeader(manga),
 					Table = manga,
 					Index = "newImage",
 					OnFinalComplete = function()
@@ -253,21 +256,36 @@ local function loadMangaImage(manga)
 						end
 						manga.Image = manga.newImage
 					end,
-					MaxHeight = MANGA_HEIGHT * 2,
-					Path = Cache.isCached(manga) and path or nil
+					MaxHeight = MANGA_HEIGHT,
+					Path = path
 				}
 			)
 		end
 	end
 end
 
+function Catalogs.pauseCovers(selected)
+	local retained = {}
+	for _, index in ipairs(downloadedImages) do
+		local manga = currentMangaList[index]
+		if manga and manga ~= selected and Threads.check(manga) then
+			Threads.remove(manga)
+			manga.ImageDownload = nil
+		else
+			retained[#retained + 1] = index
+		end
+	end
+	downloadedImages = retained
+end
+
 local function UpdateMangas()
+	if Details.getStatus() ~= "END" then return end
 	if slider.V == 0 and Timer.getTime(touchTimer) > 200 then
 		local start = max(1, floor(slider.Y / (MANGA_HEIGHT + 6)) * 4 + 1)
-		if #downloadedImages > 12 then
+		if #downloadedImages > 8 then
 			local newTable = {}
 			for _, i in ipairs(downloadedImages) do
-				if i < start or i > min(#currentMangaList, start + 11) then
+				if i < start or i > min(#currentMangaList, start + 7) then
 					freeMangaImage(currentMangaList[i])
 				else
 					newTable[#newTable + 1] = i
@@ -275,12 +293,16 @@ local function UpdateMangas()
 			end
 			downloadedImages = newTable
 		end
-		for i = start, min(#currentMangaList, start + 11) do
+		local scheduled = 0
+		for i = start, min(#currentMangaList, start + 7) do
+			if Threads.getTasksNum() >= 2 then break end
 			local manga = currentMangaList[i]
 			if not manga.ImageDownload then
 				loadMangaImage(manga)
 				manga.ImageDownload = true
 				downloadedImages[#downloadedImages + 1] = i
+				scheduled = scheduled + 1
+				if scheduled == 2 then break end
 			end
 		end
 	else
@@ -308,6 +330,9 @@ end
 local function selectParser(index)
 	local newParser = GetParserList()[index]
 	if newParser then
+		if CatalogStatus.get(newParser.ID).state == "offline" then
+			Notifications.pushUnique(Language[Settings.Language].NOTIFICATIONS.CATALOG_OFFLINE)
+		end
 		currentParser = newParser
 		Catalogs.setStatus("MANGA")
 		CatalogModes.load(newParser)
@@ -400,7 +425,9 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 		end
 	elseif status == "CATALOGS" then
 		if Controls.check(pad, SCE_CTRL_TRIANGLE) and not Controls.check(oldpad, SCE_CTRL_TRIANGLE) then
-			ParserManager.updateParserList(parsersList)
+			LoadCatalogParsers()
+			CatalogStatus.checkAll(true)
+			Notifications.push(Language[Settings.Language].NOTIFICATIONS.REFRESH_COMPLETED)
 		end
 		if Controls.check(pad, SCE_CTRL_SQUARE) and not Controls.check(oldpad, SCE_CTRL_SQUARE) then
 			local item = parsersList[parserSelector:getSelected()]
@@ -472,7 +499,7 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 			if TOUCH_MODES.MODE == TOUCH_MODES.READ then
 				if status == "MANGA" or status == "LIBRARY" or status == "HISTORY" then
 					local start = max(1, floor((slider.Y - 20) / (MANGA_HEIGHT + 6)) * 4 + 1)
-					for i = start, min(#currentMangaList, start + 11) do
+					for i = start, min(#currentMangaList, start + 7) do
 						local lx = ((i - 1) % 4 - 2) * (MANGA_WIDTH + 6) + 610
 						local uy = floor((i - 1) / 4) * (MANGA_HEIGHT + 6) - slider.Y + 6
 						if oldtouch.x > lx and oldtouch.x < lx + MANGA_WIDTH and oldtouch.y > uy and oldtouch.y < uy + MANGA_HEIGHT then
@@ -667,6 +694,7 @@ function Catalogs.update()
 		if status == "CATALOGS" then
 			parsersList = GetParserList()
 			list = parsersList
+			CatalogStatus.checkAll()
 			item = parserSelector:getSelected()
 			Panels["CATALOGS"].Square = parsersList[item] and (Settings.FavouriteParsers[parsersList[item].ID] and Language[Settings.Language].PANEL.UNFOLLOW or Language[Settings.Language].PANEL.FOLLOW)
 		elseif status == "DOWNLOAD" then
@@ -739,12 +767,36 @@ function Catalogs.update()
 	end
 end
 
+local COLOR_STATUS_ONLINE = Color.new(46, 184, 92)
+local COLOR_STATUS_OFFLINE = Color.new(214, 48, 49)
+local statusPulse = Timer.new()
+
+---Filled circle (approximated with horizontal fillRect spans) showing the server status
+local function drawStatusDot(parser, cx, cy)
+	local state = CatalogStatus.get(parser.ID).state
+	local color
+	if state == "online" then
+		color = COLOR_STATUS_ONLINE
+	elseif state == "offline" then
+		color = COLOR_STATUS_OFFLINE
+	else
+		local t = (Timer.getTime(statusPulse) % 1000) / 1000
+		local a = floor(110 + 145 * math.abs(1 - 2 * t))
+		color = Color.new(128, 128, 128, a)
+	end
+	local r = 5
+	for dy = -r, r do
+		local dx = floor(math.sqrt(r * r - dy * dy) + 0.5)
+		Graphics.fillRect(cx - dx, cx + dx + 1, cy + dy, cy + dy + 1, color)
+	end
+end
+
 function Catalogs.draw()
 	local scrollHeight, item
 	local itemHeight = 0
 	local centerScreenMessage
 	if status == "CATALOGS" then
-		if #parsersList == 0 and not ParserManager.check("UpdateParsers") then
+		if #parsersList == 0 then
 			centerScreenMessage = Language[Settings.Language].MESSAGE.NO_CATALOGS
 		end
 		local first = max(1, floor((slider.Y - 10) / 75))
@@ -755,10 +807,11 @@ function Catalogs.draw()
 			if slider.ItemID == i then
 				Graphics.fillRect(215, 945, y - 75, y - 1, COLOR_SELECTED)
 			end
-			Font.print(FONT26, 225, y - 70, parser.Name, COLOR_FONT)
+			drawStatusDot(parser, 210 + 15 - 7, y - 70 + 14)
+			Font.print(FONT26, 225 + 8, y - 70, parser.Name, COLOR_FONT)
 			local lang_text = Language[Settings.Language].PARSERS[parser.Lang] or parser.Lang or ""
 			Font.print(FONT16, 935 - Font.getTextWidth(FONT16, lang_text), y - 15 - Font.getTextHeight(FONT16, lang_text), lang_text, COLOR_SUBFONT)
-			local width = Font.getTextWidth(FONT26, parser.Name)
+			local width = Font.getTextWidth(FONT26, parser.Name) + 8
 			if Settings.FavouriteParsers[parser.ID] then
 				Graphics.drawImage(230 + width, y - 70 + 8, MiniStarIcon.e, COLOR_ROYAL_BLUE)
 				width = width + 16 + 5
@@ -883,8 +936,10 @@ function Catalogs.draw()
 					end
 				else
 					Font.print(FONT20, 225, y - 70, Language[Settings.Language].SETTINGS[task] or task, COLOR_FONT)
-					if Language[Settings.Language].SETTINGS_DESCRIPTION[task] then
-						Font.print(FONT16, 225, y - 44, Language[Settings.Language].SETTINGS_DESCRIPTION[task], COLOR_SUBFONT)
+					local desc = Language[Settings.Language].SETTINGS_DESCRIPTION[task]
+					if desc then
+						-- server rows show their value on the first line, so the description goes below it
+						Font.print(FONT16, 225, SERVER_VALUE_ROWS[task] and y - 24 or y - 44, desc, COLOR_SUBFONT)
 					end
 				end
 				if task == "Language" then
@@ -937,6 +992,33 @@ function Catalogs.draw()
 					Font.print(FONT16, 225, y - 44, Settings.ChapterSorting, COLOR_SUBFONT)
 				elseif task == "ConnectionTime" then
 					Font.print(FONT16, 225, y - 44, Settings.ConnectionTime, COLOR_ROYAL_BLUE)
+				elseif task == "WebServerPort" then
+					Font.print(FONT16, 225, y - 44, tostring(Settings.WebServerPort), COLOR_ROYAL_BLUE)
+				elseif task == "AutoStartWebServer" then
+					Font.print(FONT16, 225, y - 44, Language[Settings.Language].YORN[Settings.AutoStartWebServer], COLOR_ROYAL_BLUE)
+				elseif task == "ServerStatus" then
+					local lang = Language[Settings.Language].SETTINGS
+					local off = lang.ServerOff
+					local web = WebServer.isRunning() and WebServer.getURL() or off
+					Font.print(FONT16, 225, y - 44, "IP " .. tostring(WebServer.getIP() or "-") .. "  |  " .. web, COLOR_SUBFONT)
+					local stats = WebServer.getStats()
+					local line = lang.ServerConnections .. ": " .. stats.connections
+					if stats.uploadName and stats.uploadTotal and stats.uploadTotal > 0 then
+						line = line .. "  |  " .. lang.ServerUploading .. ": " .. stats.uploadName .. " " .. math.floor(100 * stats.uploadDone / stats.uploadTotal) .. "%"
+					end
+					if stats.lastImport then
+						line = line .. "  |  " .. lang.ServerLastImport .. ": " .. stats.lastImport
+					end
+					if stats.lastError then
+						line = line .. "  |  ! " .. stats.lastError
+					end
+					Font.print(FONT16, 225, y - 24, line, stats.lastError and COLOR_CRIMSON or COLOR_SUBFONT)
+				elseif task == "WebServer" then
+					if WebServer.isRunning() then
+						Font.print(FONT16, 225, y - 44, WebServer.getURL() or "", COLOR_ROYAL_BLUE)
+					else
+						Font.print(FONT16, 225, y - 44, Language[Settings.Language].YORN[false], COLOR_ROYAL_BLUE)
+					end
 				elseif task == "UseProxy" then
 					Font.print(FONT16, 225, y - 44, Language[Settings.Language].YORN[Settings.UseProxy], COLOR_ROYAL_BLUE)
 				elseif task == "ProxyIP" then
@@ -1166,3 +1248,4 @@ function Catalogs.setStatus(newStatus)
 	end
 	Catalogs.terminate()
 end
+
