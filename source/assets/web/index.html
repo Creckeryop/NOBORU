@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noboru · Enviar a la Vita</title>
+<style>
+/* Served by the Vita itself. No external fonts so the page works without internet;
+   only CBR/PDF conversion needs the CDN libraries, loaded on demand. */
+:root{
+  --bg:#f4f5f8;--panel:#ffffff;--panel-2:#eef0f5;--fg:#161a22;--muted:#5c6475;--line:#d9dde6;
+  --accent:#e2364b;--accent-ink:#ffffff;--ok:#1e8a52;--warn:#b7791f;--err:#c53030;
+  --radius:12px;--shadow:0 1px 2px rgba(20,24,35,.06),0 6px 24px rgba(20,24,35,.06);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1116;--panel:#171a21;--panel-2:#1e222b;--fg:#e9ecf2;--muted:#9aa3b5;--line:#2a2f3a;
+  --accent:#ff4d62;--accent-ink:#ffffff;--ok:#48c78e;--warn:#f0b44c;--err:#ff6b6b;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;letter-spacing:.01em}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800}
+.logoimg{height:34px;width:auto;border-radius:8px;display:block;background:#000}
+.brand small{display:block;font-weight:500;font-size:.75rem;color:var(--muted);letter-spacing:0}
+nav{display:flex;gap:4px;margin-left:auto;background:var(--panel-2);padding:4px;border-radius:10px}
+nav button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:7px 14px;border-radius:7px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat b{color:var(--fg);font-weight:600}
+.stat.live b{color:var(--warn)}
+.stat.off{color:var(--err)}
+main{padding:20px 0 60px}
+section[hidden]{display:none}
+h2{font-size:1.25rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);background:var(--panel);padding:40px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.drop:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.drop .big{font-size:1.1rem;font-weight:600}
+.drop .fmts{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.tag{font:600 .72rem/1 var(--mono);padding:4px 7px;border-radius:6px;background:var(--panel-2);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tag.cv{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.opts{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:14px 0 0;color:var(--muted);font-size:.88rem}
+.opts select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.queue{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.item .name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .state{font-size:.85rem;color:var(--muted);grid-column:2/4;font-variant-numeric:tabular-nums}
+.item .pct{font:600 .85rem var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.item .track{grid-column:1/4;height:6px;background:var(--panel-2);border-radius:99px;overflow:hidden;margin-top:6px}
+.item .fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+.item.convert .fill{background:var(--warn)}
+.item.done .fill{background:var(--ok);width:100%}
+.item.done .state{color:var(--ok)}
+.item.error .fill{background:var(--err);width:100%}
+.item.error .state{color:var(--err)}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+.libtools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.libtools input,.libtools select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+.libtools input{flex:1;min-width:200px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:9px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.card{display:grid;gap:8px;min-width:0}
+.cover{aspect-ratio:2/3;border-radius:10px;background:var(--panel-2);overflow:hidden;box-shadow:var(--shadow);position:relative;display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:1.6rem}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .title{font-weight:600;font-size:.9rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .src{font-size:.78rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.card{cursor:pointer;border-radius:10px}
+.card:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:4px}
+.card:hover .cover{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.btn:disabled{opacity:.5;cursor:default;border-color:var(--line)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--err)}
+.btn.danger.solid{background:var(--err);border-color:var(--err);color:#fff}
+.btn.sm{padding:5px 10px;font-size:.82rem}
+/* detail sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,12,18,.55);display:flex;justify-content:flex-end}
+.sheet[hidden]{display:none}
+.sheet .panel{background:var(--bg);width:min(720px,100%);height:100%;overflow-y:auto;box-shadow:var(--shadow);padding:20px}
+.dhead{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:start}
+.dhead .cover{font-size:2.2rem}
+.dmeta{display:grid;gap:10px;min-width:0}
+.dmeta input{font:700 1.2rem/1.3 var(--font);color:var(--fg);background:transparent;border:1px solid transparent;border-radius:8px;padding:4px 6px;margin-left:-7px;width:100%}
+.dmeta input:hover{border-color:var(--line)}
+.dmeta input:focus{border-color:var(--accent);background:var(--panel);outline:none}
+.dmeta .src{color:var(--muted);font-size:.88rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.close{margin-left:auto}
+.confirm{background:color-mix(in srgb,var(--err) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--err) 35%,var(--line));border-radius:var(--radius);padding:12px 14px;display:grid;gap:10px}
+.confirm[hidden]{display:none}
+.confirm label{font-size:.88rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+.chs{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.ch .n{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch .st{font-size:.8rem;color:var(--muted)}
+.ch .st.ok{color:var(--ok)}.ch .st.live{color:var(--warn)}
+.ch .acts{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+/* reader */
+.reader{position:fixed;inset:0;z-index:30;background:#000;color:#eee;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.reader[hidden]{display:none}
+.rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:rgba(0,0,0,.75);position:absolute;left:0;right:0;z-index:2;transition:opacity .2s}
+.rbar.top{top:0}.rbar.bottom{bottom:0;justify-content:center}
+.reader.hideui .rbar{opacity:0;pointer-events:none}
+.rbar .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rbar .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#eee}
+.rpi{font:600 .9rem var(--mono);font-variant-numeric:tabular-nums;min-width:80px;text-align:center}
+.stage{flex:1;display:grid;place-items:center;overflow:hidden;touch-action:pan-y pinch-zoom}
+.stage img{max-width:100%;max-height:100vh;max-height:100dvh;object-fit:contain;display:block}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.scroll img{display:block;width:100%;max-width:900px;margin:0 auto;min-height:40vh;background:#111}
+.scroll img.ok{min-height:0;background:none}
+.rmsg{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;pointer-events:none;text-align:center;padding:20px}
+/* catalogs */
+.seg{display:flex;gap:4px;background:var(--panel-2);padding:4px;border-radius:10px}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+.seg button[hidden]{display:none}
+.pager{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:22px;color:var(--muted)}
+.cchs{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;max-height:50vh;overflow-y:auto}
+.cch label{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.cch .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cch .st{font-size:.8rem;color:var(--muted)}.cch .st.ok{color:var(--ok)}.cch .st.live{color:var(--warn)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-top:16px;display:grid;gap:10px}
+.box h3{font-size:.95rem;margin:0}
+.box .opts{margin:0}
+.opts input[type=number]{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:5em}
+.hint{font-size:.82rem;color:var(--muted);margin:0}
+.catstate{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.catstate::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.catstate.online::before{background:var(--ok)}
+.catstate.offline{color:var(--err);font-weight:600}
+.catstate.offline::before{background:var(--err)}
+.catstate.checking::before{animation:catpulse 1s ease-in-out infinite}
+@keyframes catpulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.catstate.checking::before{animation:none}}
+/* downloads side panel: docked on wide screens, slide-over drawer on narrow ones */
+.dlbtn{position:relative;display:inline-flex;align-items:center;gap:8px}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font:700 .72rem/20px var(--font);text-align:center;font-variant-numeric:tabular-nums}
+.badge[hidden]{display:none}
+.dl{position:fixed;top:0;right:0;bottom:0;width:min(340px,100%);z-index:15;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s;visibility:hidden}
+.dl.open{transform:none;visibility:visible}
+.dlhead{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.dlhead h2{margin:0;flex:1;font-size:1.05rem}
+.dlbody{overflow-y:auto;padding:12px 16px 24px;display:grid;gap:18px;align-content:start}
+.dlsec h3{margin:0 0 8px;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.dlsec ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dli{background:var(--panel-2);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.dli .m{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dli .c{font-size:.85rem;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1}
+.dli .track{grid-column:1/3;height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:6px}
+.dli .fill{height:100%;background:var(--accent);transition:width .3s}
+.dli .p{grid-column:1/3;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.dli .x{grid-row:1/3;grid-column:2;border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:4px 6px;border-radius:6px}
+.dli .x:hover{color:var(--err);background:var(--bg)}
+.dli.ok .c{color:var(--ok)}.dli.bad .c{color:var(--err)}
+.dlempty{color:var(--muted);font-size:.9rem;text-align:center;padding:30px 8px}
+@media (min-width:1280px){body.docked{padding-right:340px}body.docked .dlclose{display:none}}
+.steps{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+.cta{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:16px;padding:14px;border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line))}
+.btn.big{font-size:1.02rem;padding:11px 20px}
+details.box summary{cursor:pointer;font-weight:600;list-style:revert}
+details.box[open] summary{margin-bottom:4px}
+/* help panel */
+.helpbtn{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:.88rem;padding:6px 8px;border-radius:7px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.helpbtn:hover{color:var(--fg)}
+.help h3{font-size:1.02rem;margin:22px 0 6px}
+.help p,.help li{color:var(--fg)}
+.help ol,.help ul{margin:6px 0;padding-left:22px}
+.help li{margin:4px 0}
+.help .note{color:var(--muted);font-size:.9rem}
+.help code{font:600 .9em var(--mono);background:var(--panel-2);padding:2px 6px;border-radius:6px;word-break:break-all}
+@media (max-width:560px){nav{margin-left:0;width:100%}nav button{flex:1}.dhead{grid-template-columns:110px 1fr;gap:14px}.sheet .panel{padding:16px}.ch{grid-template-columns:1fr}.ch .acts{grid-row:auto;grid-column:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand"><img class="logoimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAApoAAACsCAMAAADsbvxUAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAL9UExURQAAAAwMDExMTI+Pj8/PzwgICAQEBDg4OICAgMPDw/v7+////0BAQCgoKGxsbK+vr/Pz84eHhxgYGFhYWJ+fn+Pj48bGxnFxcY6OjsfHx0hISIuLi1VVVRAQEHh4eL+/v/f39yAgIGhoaKurq+/v7zk5OZeXl9/f3zAwMHR0dLe3t6qqqmBgYKenp+fn5y8vLz8/P1BQUJOTk9fX15mZmcvLyzw8PMnJyXBwcLOzsxwcHFxcXMXFxdPT08TExHx8fGNjY2FhYV9fX11dXWVlZcLCwiQkJFFRUfj4+MDAwBQUFJubm97e3r6+viwsLIODg7y8vLq6uri4uG1tbba2tiIiIrW1taysrLGxsevr6xUVFaCgoK6urlRUVAkJCWJiYh0dHS0tLRkZGf39/a2trT09PWpqaqampk1NTbu7u3t7e3l5eS4uLlpaWrm5uczMzNDQ0IiIiBMTE5KSkhoaGkRERG5ubpiYmKioqKmpqX5+fmlpaScnJyUlJVdXV319fZCQkKOjo3Nzc1tbW0NDQwEBATY2Nmtra9bW1s3NzcrKym9vb09PT5aWlt3d3YKCgj4+Pl5eXpycnNra2kZGRo2NjdTU1EdHRwMDA0JCQvT09LKysoqKijc3N/n5+SMjI2ZmZvHx8VZWVoSEhIyMjPb29vr6+llZWdHR0Ts7O/X19UpKStnZ2Z2dnU5OTjQ0NPDw8O3t7RcXFxEREYGBgQcHBxsbGyEhIaGhoQ4ODgICAsjIyOjo6DU1NeDg4IaGhgoKCvLy8jExMdjY2KKiopWVlf7+/lJSUpGRkSkpKeTk5O7u7tvb2729vaWlpeXl5UlJSenp6eLi4pSUlJ6ennp6etLS0oWFhX9/f5qammRkZHd3d6SkpCsrKzIyMrCwsImJifz8/GdnZ+rq6g0NDQYGBs7OzktLS0FBQXZ2dgsLC+zs7A8PD3V1dbS0tDo6OgUFBdzc3CYmJh8fH0VFRVNTU8HBwSoqKtXV1RISEjMzMx4eHuHh4ebm5hYWFsbFik0AAAAJcEhZcwAADsIAAA7CARUoSoAAABshSURBVHhe7Z13vNzEtcd13fFijG2abQw2NjYY0+xgenXovQZw6MZ0QnOwgZhAYsoDQiCQPEgopjcHCL2GB4EXamihhyTAo4Tk0UIP7xON9Nud30gjzUjaq3s/fuf7B0hnjnZ9d38rTTlzTiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIgiAIXU5Hj569euNYELoJffr2W6B/o9FYEOeC0B0YsNDAhUNZKgbBJAhdzeAhiywaiXKxxZcI/zsUZkHoSnoPG94rluUSS6pzdTgiahGErqPvUkuPjHQZAtNi4eEQHAtCVzBqmdFjYlHGLBub1RN9bHwoCLUzYsjYcbEgNUvETcuGh+PiQ0Gold4LDhoai9FkMbSr41E4FoS6WG758a3OZRK4rBAeLoNjQaiDURNWXCkWoZ1ogB4Ei4eHK8aH8z0rr6KBSaiZjlUnTooFmA11NsfEh/M934r/csVqMAk10mdyv6Fq/dHFovBXs+99cTyfQ9JcHSahLgassWZz/dHJWvElqrO5VHw4v0PSlCWwOhm89iK5ncsk6GwuGR4uHR/O75A014FJ6Gw6hvVcFx+6NyvEl64VHo78/xEYR9JcDyahM+nTd329/lgA7mwOw3Fhltxgw42mrN0ERm++rYGlUyFpbgyT0Glsklh/LAKtVZYOjFM9Vc2msPqCy0I2g6VTIWluDpPQKWwxZMvU+mMRFo9fRnU2e8WHxTGluRWsvuCykLqluTVMQvvZZtBq+JRLg85mJJDBOC6KKc3GtjB7gqtC6pbmdjAJ7WdtfMZVwEtVCYxLSLOxHOx+4KKQuqW5PUxC+xmMz7gKtFa5SHxYmKQ0d4DdD1wUUrc0i/07hUIUnixK04bAuKQ0GzuiwQtcE1K3NHeCSegEeuJDrgAHxg3AcUFS0txsZ7T4gGtC6pbmLjAJncAwfMhVwEspfZUMjEtJs/EdtPiAS0LqluaaMAmdQIdPDIcD6mwOjA+LkpZmY0M0eYArQuqW5q4wCZ3B0viUK0BrlQv3iY8LYpHmbrujzQ2uCKlbmiV/iYIX6+NTrkD1wDiLNBtT0eYGF4TULc3vwiR0Bn3xKVeBAuP6xYcFsUmzsQcancA/RKQ5P9Gn9OK5pnJgnFWa4/ZEqwv4h4g05ysG4mOuAHU2+3fEx8WwSrMxEa0u4B4i0pyvWAYfcxXwUmqtslRgnF2avq8F7xCR5nzFAHzMVaDAuJ7xYTG0NPfC/yPWRbMDeIeINOcvKoXExVBg3KT4sBhamnuPxkGEXwAonENEmvMXW+JzrkDVwDgtzX323Q9HEZPhkAt8Q+qW5jSYhM5hCD7nKuClVGdzAo6LoKW5fzAdRxHN9flc4BtStzQPgEnoHLbA51yFioFxWpoHBsFBOIw4GB55wDWkbmmWDQIUPImzuFaCAuNWig8LoaU5JTkuWxkuOcAzpG5pfgsmoZMYhA+6AhUD47Q0FwrPDsFxhEcgOTxDikjz0MN27DfxgMO/d8QOU49cY8iCR8HshqR5NEzgmBnfP3bqzIGzJh53/B6rnABjGX4we/qJPzxpp9XXPeik4Sf/6MdYbavEnFNOnbrmOqedvvmaBxx9yKpV/nF10o7AOFqrXCM+LIKWZvQA/w+cRJwReeQBxxBfafY+86yf4JIWi539U7Q6IGkOhymkzznn/gxWsNr626CtGOed/3O8Qotew3/xn2jNZ8NZs2bOXFEBA7hgywvxUjGHw67Y9JeaH8CWwyFwVcDUefQus/88Aa1Vjo8Pi6Cl+St1ehFOIi6+JHLJAY4hftK8dAe4J5k77TK45EHSvBymYMAV1vXeI/rtCwdfZg+8EtcmuGonn032y8O7NTCNOPB7MLbg2736zppsAlsOFHw+EqZOxBh4lKNaYJyWZtx7OxJnEc7JQ/iF+Ejz6mvgbGWHa+GWDUnzxNiy79E4T3Pd8rGLH9dvjMusDL0ebtloaerfxCb6020xHW0KlqbzNlC3NJfCW1WAA+OKV7fSH97M2HADTiP2im2ZwC3ELc0eC8A1k3mu7MokzXipYfrFOLXS69eRkwf774JLMpnm2mqqpXkjLMHsm2BhLkCjgqXpse+lXmneiLeqQqXAOC1NbGk4D6cRN/8mNmYBtxCXNG/ZCY653ArvDEial6rzY3GSyazboutcrAj3XBIDryRamqvC8iucm9yOVgVL8w7YcqhXmkEbAuNorbJ4aj8tzWY+jLE4j7gTxgzgFeKQ5iWe02T5xTxImj8Khz+H4ziH7Ty0edf2cHbwnbtxgRUtzVNjQ8bvJm6MYWl65OOvWZpeP9h8aK2yeGCcluY9sPS5F4aI/NEJnELypXnf/XBzMi1vPEzSPNNLmT7aHOWdRWXjvJVgLc3fRud34izBdVEj6N7SbHNgXPNh4o2WZivYiD+wxv0PwGoFTiG50jzvv+DlQd73T9KcEUzDkQOXNh9MzWVl89ChuMiClubv1OlEnCQ5PXIG3Vuao/BeVahS3UpLU6fiOgCWiIdhtPIInPKl+d/wIW4+bemZvz924NCtroNB89CjuCwNSXPZs3EAHjt9/NR5O/Uy7vgx+dmRln0cbpqbbth49MSzpq33RPoHdTMPYky0NJ8Mz3bEcYqnYu+Y7i3N4Am8WQWqBMZpaf4BliA4yphtfRpWG17SPOYZ+DS552C6+wx7+FmYm6iv1g5J8zn8P6T/9ofoLXt77vF88u3+iCYbc46AU5MXXqTtf6tcYcxXhEzKvAdraT6UGEs25j753Eun7rj+8JfD5xomvWK6uTSNUUc5qlS30tLcDZaQV2CK+DmMNnQYXY40d4ULeC41Fp2+OZrA2bCnIGm2GPNqajJ3ya3QBnIWWhJjldf+BHuL1/+MJrAl7Cm0NC8MghdwGDLm6PvgoVjL2HXVzaW5B96sCngpJbOigXFamjfBojCm+f4Co4W/wiVPmsa6fONJ68T6G2+iOeY8mJNYpPniW2hj/oe+xJDRMKeZAI+Yt9+B2WC2eefM+oC1NBvB5ThoNN5cfg7abXRzaY7Am1WBAuOKVrfS0rwSFsXOsMXsD2sanYAkU5rvwiHmPViT3LUmHCKe+BvMCdLStIop5Ndoj8maZhhg9FyugDXFPDhEXJixokjS1G9+fv4YrJtLM7BWoCxGhcA4Lc3+sEScDGNEc1opjVuafR6CQ0SWMkMMbWZEY6akmaXMINgAHhFPZMxIGvlTMpUZBOfCJYLjMwiSZgvXUml3l2YbA+PUWmWx3K0kzYYxo7gejBHrw5jiKjhkS/MNtEfkKDOhzYtgNElKM1uZiSXgDWA0uR6tETnKTGjTnkDCIk1n1YbuLs0F8W5VKF/diqRp9NAfhDHmQViT6CXsLGlylN25sGXApQ+fh80kIU27U5PvwkthL0rAM6OOoK3t4KY4CDaTlDTf/zFasunu0uztXV4tm/KBcSTNv8MUY8wb2r+NINgM7ZnSvADNigsd2+p6wC+Cl5pbmNLcLD/O93W4RdieJZugLaIVk2HH+KVas0ulpPkLNOTQ3aUZjMfbVYAC4wpWtyJpJhLEGVmTM4KUndJ8Cs0KZ6Azz+RYAz1Maf4D1ixo6rNxPmwMx/9RZLKdE+GosN6tk9L8Iex5FJTm+XANqUmatg50QcoHxpE0Ezc1o6NxlX1cqke4dmnujVZF9mCqyVuPwTXkXtgMTGmOgDWLwRQaTJO2LXZDW8ii7t8z90xst/TEt3iDT2x8QWleAdeQmqS5HN6uCqWrW5E0k2Hhv4c9wp7PUn/5dmn2Q6vCI0k8jwhtkeWGNN2FBuhvaxwGm4azlThvmkFwPFwVtlt6Qpo9YM6loDSHwzWkJmkGhYqm2ikdGEdf3zEwtTBWEK2DXL0Cbpcmj/M9doBxj+5/YWMMaaptdvmcA09FOriA+xofwJbDUXBVvAAbY0ozN/KgRUFpUgBoXdJsb2Cc80FnQNJMPabOREPE47ZBjEOaH1I+kOyVcYJ20jwOE2NI0x17y2pKdydoNfMjmHLhEf8WsBGmND+GNZ+C0vwLXEPqkqa5XFYOvFTh6lZ50gymoiXiJBgZvVnQKs2folHhVfTlPTgrLINqlqbtzpWEdl5dBVOLT9Cg8Hiem6lWLDs7DGnOgtFBQWnSuK0uaaqBdVXKBsaRNNNP3LfmoiliNqyEnveySvNVNCq8ar6cAGcF7+8CLE2fQh0Hw1eRnJplpb0LWy63wVlxJGyEIc1/wuigoDSpK16XNI3J5pKUrW6VK02jt9Z4Nh1C75AmxRyNgckBzfG+BhPB0nwRtjw+ha8iuQOPt2L6JWmgPeoLwESwNP/6IYwOCkrzt3ANqU2aWSHRBSgbGJcvTTNx8lkwanSwrVWaND3zGUwO1oF7iKXKMEvzHNjy+By+iudga0LbLu6HyQFFWO+X3lXN0vSt7VpQmi/CNaQ2aa6KN6wCXkpJrUh1K4c0zb5Gas1aP/Bt0vwT2hSO/YhNOHo1/WWxNO2r7CZ361DnxjqwgQ6YFZ6pMHhVfhXYNCxNx8bQFgWlqWPt6pNmm6tbFQmMc0jT3EnwBYwt9EZrmzQ5Hu4V2Bzw7GF6Roel6TUPcRqcQxLdnDtgVrQygeTD0SDpaVKWpm8FkYLS3BauIbVJs82BcZ79ugiXNIOt0RoRJZ8h8qXJe4I8S7jxLr70rDVJ09qBSPEHeIfcDBPgFXZ8dC44Z0B6UpWl6Ztyq6A0KayhPmnyqklJSla3ckqTn8qNRiJvlu5M2qTC+zg8k9jtA3fFFNg0JE3bymMamv1KzB7NgFnhWVPhLbgrjC0+ESzNvMh2pqA0b4VrSH3SnIx3rAKUpbRWIDDOKU2zKNzqMAK9vdwmzX+gTWGNJErDG0zTiepImn7TEDy+NGshsSrcyZZi4K5I32hJmrbVAisFpUk3sPqk2ae9gXEFqlu5pRmcjvYI83bxBax2adJkR8O2hcfCl3BXpLPkkDR9ZtyNMW3DzJFzKayKfWBzQbO86VqJJE3L3IId3hfmIc3j4BpSnzTNEO9ylAuM85DmB2iPMaau9VSfTZo83IbJxYdwV6QH9SRNr1TzxqDa3FfJqwEeqoigwKh0YWGS5tswOeF5V49/BAXm1SjNNfCWFWh2NotVt/KQJke8JObs8qU5E20hc2FyQoFs6ZVRkmbGDp0Ep8Jb8RVsMbQe3fgSNhc03k/PuZM0e8HkhMeJHtKkrlWN0mxzdSv/wDgfaQYfwSOCI4LzpUlJiR6DyQnlN9gFJg1J069u0BR4K8w41pdhVXiu3QSrwz8kvTmfpHkETE4KSpPWXWuUZpsD47x/t37SfBoeEf1pNVx3Q23SpOwCvMk9F0o0Y+RgiSBp+u0z4bkoc9qCg1Fvgc2F7lknJ/BDSJrXwORkU1yg8JDmH+EaUqc0F8F7VoAD4xzbcDRe0jTuMRxVrDoPMTZp8soeTC76wF+RXFo0pGlZxbbAkUxmYg4eon0NmwuKX01Hk5I0/YZoIbwK6CHNl+AaUqc0uyowzk+at70PnwgdVaw3ctukyVtkPbMr3gJ3RXqRhqTp99Ckpb3G3rDF8JSYb00CSjKc7geTND0LfJoBsR7SrH8DRsRgvGcVaK3Su+KTnzTNunCPt8YNOtWwTZr80PRM+v813BUnw6YhaXpF/xr/AnPDqPqQmqCT7oQCo9OzByTNvCxRBpxjxEOa9OyqU5rmBsZylAmM85Qm+yGDpGIWDHZp8lYfz7W7beCuSK9tkjSfgSkf7iaZGTw4dYPHtlwFR4SkAzhImqlQgywKSpN2Q9QqTdpkXJYy1a18pfkbIwKlGb+gH9k2afIgxLHPu4n6WTVJp7ElaRrZfTOhJAgLwwR4ZOcZjbEv3BXpjcskzdNgcnIgLlB4SJOSpNUqzXZUt8JLKbn5Bsb5StNMn/wvbGXVvyebNDk/gk94ZQinKkoHnpE0E+uOGVAG+W9gApxw7DjYHPCy+0awaUia3klOOSmEhzSpfkyt0mxzYJx9c24ab2nyLGVrx6COhbFJ83a0KXJTCmm4c5jOTs3S9MrtRHmFH4Kpic7ukJPk0IC7p+nNQSTN5Ftl8g4uUHhIkzZD1CpNM21ZOWit0re6lb80P4ZbzIzIpse5NmnyorPf6g2H4CWewAqWpmWnUgoeWyb3ElF2Vk8pccc1PTlH0rwBJiccAeqWJk+s1SvNrgmM85emseyMUaiOLbJKkzY5JJ6nWdCWDUv1Vpamz1OYA7qSNbRHw67ILaXQgnYiW8RH0vwZTE64w+uWJgcM1ivNvnjXKkBdSm+e1a0KSDO4B44RUQmSM3CSIU0e2nktAnAiGkvabJZmeq0ozUbwVSRL+XHUgt/PmCq7pQOPWJpPwOTkn7hA4Z5cvQyeinql2acN1a2KB8YVkeZ9cIxRKcr1fgmrNHlKOT1wsMCjIEt5A5bmarDlkfcI5nQ+6cBgC1w6wDLIJGn6zbmGfIULFO4EIvxYrVea5u7FclBn07O6VRFpGqt7UQKbq3GcIU1OBp4O1rDAdc8sm39Ymon4Syv0Y/8XTBoKJPFavuG1rZVhI0iaP4HJCW9QcgeLcRekZmm2ubqVX2BcIWmaG+bf4xkvqzSNLkAqpVIazqhhi5EwpBlVqcyFZ7T/DJuG/nKfJ/ocGtPZglVImt6hxH/HBQrnsG53OEbULM02B8b1jA8dFJMmT+2p4FxdPt0uTX4GOdNrmjs24hrYJoY03bdhfp6/BJuGOw8eG9dmw1VhC3siaXruaw/RFURsCUFMdL8+pGZpBuPwvhUoXN2qmDSDh+EbsUPwKI6ypMm3QY+4dK4WaVs+MqTpjGV7gGs+pzdZ3E111h7LrYwaQSHujU1hY0ia6c5DFlSTxpmT0RiE1i3NNgTG8Vql15i4oDTv/gbOEZfqDAp2aRpPzTdgy2QhOCqs35QpTdcTnYOLbMncKclvY1vYMuH4NesaOUnzWZjc0OSqKyiAh0z1S9MI7ykJXkpJwqu6VUFpGttZGhfru2KGNHlS+d6MakBNRtwMR4XtxpSQ5jf5O6Ae4OqTtgwNHEriDD+5Bn6K78NmQNJsTi+74ThYx9jgl3CLqVuaW+B9q1A0MK6oNIPX4B2h16gzpBm8jXaFY7GSFyntwTumNB3dM75pXmlVMX/bM2HLgHvBc611qkia3rtNjMzI+YkP9VxIRN3S5GiEslBgnFd1q8LSvCVdi1eRJU2jqu+BMFox7sfWG1NSmo3PYbfxOtflfRlGk1PQGpGb+WYy7abLyMZJ0tSFaF1wvrDcLE5zjO1ZXSDNNla3Usc+gXGFpWn80jVZ0jTKXT6SVXwyxFDm4/YCeklprpY9t7m3UeY8kXSkifF66WQhLSYb5aftFRdImt/A5AEtzOaGGRjPqpDapdmOwDgITEnOY7qmhDTte+YzpckRmI3N0oFuwFBm1iRfUprZ2uxtjGdboc8J9qa49exKlgllYhIkCUmzQDFG47PM7KB8mPrIa5dmb6OcZzlordJn12EJaXLylxaZ0jRjpOdmFAegzYIhWVOyKWk2VjsFTSbX0r7c8B6ceXPlbW2Z9Q6PN5SZ1SUkaVoLy9gxynhlVds+4TO0a2qXZhcExpWQphG42CRbmkYRvUZjY0ud4BkU1BOSWcMjLc1GY6xllcmoFJdVoTLCfFC+YMnR/hUlhA+5PyufAknTb3NIjPmXj7VMYowy5pJB/dI0an6Wo2B1qzLS5HDrJjnSHGUWO2+8NtsIQuu4mjYFR2RVxLRKs3Hxi+af+fEh5tedG1XdmyeFQqZNMIpb3H2mUTg1JBnA1IKk+SZMPhgViBuNK5cwZ7E63lELe2nqlyancCwLdTY9AuNKSXNlXEHkSDNRnDzkkV0XOuzpiz7+wUXDDlso3XM9Hpel0dKcZPyI544+6dMLXr9j8IPXb3AwpdyO6Z9RwDzmPuNprTho2pR3PhhwyY3nDZk+iwfmERmP3BCSpl+CRcCrTBEfTX1l2Ot7d+zc98xvX27UV36GJhfrlybHypSlWHWrUtK0hD3nSdPIUuHEUvmiiZbm8LTeM3jEUffsWmOLvYP0SnwLkub7MHnBW9fy6RHoWYcukGb7qlt5BsaVk6axOBKRK83geu+NT4/kbW/U0hwWBBviMJ+rnAFYN1LqYgfZ93NDmokEyA5OxlUuXuWwuC6QZnsC49ZacgXV1bTtl01SUppcrCoiX5rBDM/QlXszZiBjtDRVb9XnO73OXZQ8ONRIIJrNfp/iAiskTe/UrzFc0DibUJk0FOkCaVonZgqyQjMT0cjx8eayPEpKM7Vt3iHNYASXhMxk3UfhbqclzfWiU0q7n8HcXKW34BpCmayU/1okzSK59BXP47o8ouUxHWjfBdJsR2BczNBBC/okgC0rTcqVHeGSZhBMp0opdkau70iC3pJmtDEpvHenxjwms7xKvIUM4cgSO8MdMXgkTe+0eE045MrKR/EkhB4HXRmd1wtn8i3NuLFDfGuolpZmovvulmZwuyNBydHOLRUtabYK7S2es0ixlc9+YNBxa2owbnCnsx4qSdM7z22LaymrrIXhzXxNrV93V0iT03uXYszoZTx227coLc3EY8hDmkFwx1nGyqDBTI+M6k1p0jjj6+TqcosrPHfigy8HpaaRWoyfDKccKkkzCKakV3ya/E73cloztl3xQOedXoUZufRSBeqyRJSX5gPGRJeXNMO70wQO92hy/7zDPDahaWkak2IjJlApTLDZtL3+D83+zLmMN4Y1ufepvT6BQy4VpRkEy86zpf894j3+Q1rxnV0hzfLVrXoNH+ZfXaBFhwYWb/5mAKObfTc9cdYXzbQuN3+x9Ypn+Oa3DPZsgvMmIyZM23hSHMSz370vbPfymcVumJq7eiz1Wq/mo33MQ5+t8KpnGrH2MGCveZN0zOHji82b4lnTph5KBcYtusgQ7zzE3YOOr1d+98a1fLOoezFn988ftdTQL84Dt++zyimflPidt4U+X446dPJFyw3oVqqMWBBq82bhgQv5ZiwUhAoUCozrv0C/vmUfXoJQkPGQnZNJPXsU7h8KQnloqJfNSidNKDigFoSqcJ4oKwuPX957TCsIbSSvulX/odt6rT8KQieQGRj3xNg9fNcfBaETsFa3GrPiK0XWHwWhE0gFxo08aKlaFyUEIQMji2WvQTOkcyl0EyZClY1xWw5py8qbILSHKGHemIHLyPqj0M3oGLm0rD8K3RLpXAqCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiC0CkEwb8Bptn0V6DXqOUAAAAASUVORK5CYII=" alt="Noboru" width="132" height="34"><small>Tu biblioteca de la PS Vita</small></div>
+      <nav role="tablist">
+        <button role="tab" id="tab-lib" aria-selected="true" data-view="lib">Biblioteca</button>
+        <button role="tab" id="tab-cat" aria-selected="false" data-view="cat">Catálogos</button>
+        <button role="tab" id="tab-up" aria-selected="false" data-view="up">Subir archivos</button>
+      </nav>
+      <button class="helpbtn" id="helpopen" aria-controls="helpsheet" aria-haspopup="dialog">Ayuda</button>
+      <button class="btn dlbtn" id="dlopen" aria-controls="dl" aria-expanded="false">Descargas <span class="badge" id="dlbadge" hidden>0</span></button>
+    </div>
+    <div class="stats" id="stats"><span class="stat">Conectando con la Vita…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-up">
+    <h2>Subir archivos desde este equipo</h2>
+    <p class="sub">Arrastra tus cómics o PDF. La página los prepara y los envía a la Vita, y aparecen solos en la Biblioteca.</p>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Elegir archivos para subir">
+      <div class="big">Arrastra archivos aquí o haz clic para elegirlos</div>
+      <div class="fmts"><span class="tag">cbz</span><span class="tag">zip</span><span class="tag cv">cbr</span><span class="tag cv">rar</span><span class="tag cv">pdf</span></div>
+      <input type="file" id="file" multiple accept=".cbz,.zip,.cbr,.rar,.pdf" hidden>
+    </div>
+    <div class="opts">
+      <label>Calidad de los PDF
+        <select id="pdfq">
+          <option value="1200">Ligera (1200 px)</option>
+          <option value="1600" selected>Normal (1600 px)</option>
+          <option value="2000">Alta (2000 px)</option>
+        </select>
+      </label>
+      <span id="libs">Para archivos CBR y PDF, este equipo necesita internet.</span>
+    </div>
+    <ul class="queue" id="queue"></ul>
+  </section>
+
+  <section id="view-lib" hidden>
+    <h2>Biblioteca</h2>
+    <p class="sub">Lo que hay ahora en la Biblioteca de Noboru.</p>
+    <div class="libtools">
+      <input type="search" id="q" placeholder="Buscar por título" aria-label="Buscar por título">
+      <select id="sort" aria-label="Ordenar">
+        <option value="added">Añadidos recientemente</option>
+        <option value="az">A–Z</option>
+        <option value="za">Z–A</option>
+      </select>
+      <button class="btn" id="reload">Actualizar</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="libempty" hidden>No hay mangas que coincidan.</div>
+  </section>
+
+  <section id="view-cat" hidden>
+    <h2>Catálogos</h2>
+    <p class="sub">Los mismos catálogos que en la app. La Vita hace las búsquedas y descarga las imágenes por ti.</p>
+    <div class="libtools">
+      <select id="ccat" aria-label="Catálogo"></select>
+      <span id="cstate" class="catstate" role="status" hidden></span>
+      <div class="seg" id="cmodes" role="tablist">
+        <button data-mode="popular" aria-selected="true">Populares</button>
+        <button data-mode="latest" aria-selected="false">Recientes</button>
+        <button data-mode="search" aria-selected="false">Buscar</button>
+      </div>
+    </div>
+    <form class="libtools" id="csearch" hidden>
+      <input type="search" id="cq" placeholder="Título…" aria-label="Título a buscar" autocomplete="off">
+      <button class="btn primary">Buscar</button>
+    </form>
+    <p class="sub" id="cstatus"></p>
+    <div class="grid" id="cgrid"></div>
+    <div class="pager"><button class="btn" id="cprev">← Anterior</button><span id="cpage"></span><button class="btn" id="cnext">Siguiente →</button></div>
+  </section>
+</main>
+<aside class="dl" id="dl" aria-label="Descargas en la Vita">
+  <div class="dlhead"><h2>Descargas en la Vita</h2><button class="btn sm dlclose" id="dlclose">Cerrar</button></div>
+  <div class="dlbody" id="dlbody"><div class="dlempty">Cargando…</div></div>
+</aside>
+<div class="sheet" id="helpsheet" hidden>
+  <div class="panel help" role="dialog" aria-modal="true" aria-labelledby="helptitle">
+    <div class="row" style="margin-bottom:6px"><h2 id="helptitle">Cómo usar esta página</h2><button class="btn sm close" id="helpclose">Cerrar</button></div>
+    <p>Esta página la sirve tu Vita. Desde aquí puedes ver tu Biblioteca, explorar catálogos y descargar capítulos en la Vita, y subir cómics y PDF desde este equipo.</p>
+    <p>Dirección actual: <code id="helpaddr"></code></p>
+
+    <h3>Para que funcione</h3>
+    <ol>
+      <li>Este equipo y la Vita deben estar en la misma red Wi-Fi.</li>
+      <li>Noboru tiene que seguir abierta en la Vita, con el servidor web encendido.</li>
+      <li>La Vita no debe entrar en reposo. Consejo: desactiva el reposo automático en los ajustes de la Vita mientras usas la página.</li>
+    </ol>
+
+    <h3>Tenerla a mano en el celular</h3>
+    <p>Abre el menú del navegador y elige <b>Añadir a pantalla de inicio</b> (en iPhone: botón Compartir y luego «Añadir a pantalla de inicio»). Así la abres con un toque, como una app.</p>
+    <p class="note">El acceso directo guarda la dirección de hoy. Si la Vita cambia de IP, deja de funcionar y hay que crearlo de nuevo con la dirección nueva.</p>
+
+    <h3>Si la dirección cambia</h3>
+    <p>El router puede darle a la Vita otra IP (el número de la dirección) al reiniciarse. La dirección correcta aparece en Noboru, en Ajustes › Servidores. Para que no cambie, reserva la IP de la Vita en el router (opción «DHCP estático» o «reserva de IP»).</p>
+
+    <h3>Si se pierde la conexión</h3>
+    <ul>
+      <li>Mira si la Vita entró en reposo o si Noboru se cerró. Ábrela, enciende el servidor web y recarga esta página.</li>
+      <li>Comprueba que este equipo sigue en la misma Wi-Fi.</li>
+      <li>Si sigue sin cargar, revisa en la Vita que la dirección no haya cambiado.</li>
+      <li>Una subida o descarga cortada a la mitad se puede repetir sin problema.</li>
+    </ul>
+  </div>
+</div>
+<div class="sheet" id="csheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="cdname">
+    <div class="row" style="margin-bottom:14px"><button class="btn sm close" id="cdclose">Cerrar</button></div>
+    <div class="dhead">
+      <div class="cover" id="cdcover"></div>
+      <div class="dmeta">
+        <h2 id="cdname"></h2>
+        <div class="src" id="cdsrc"></div>
+        <div class="row">
+          <button class="btn sm" id="csall">Todos</button>
+          <button class="btn sm" id="csnone">Ninguno</button>
+          <button class="btn sm" id="csinv">Solo los que faltan</button>
+          <span class="src" id="cscount"></span>
+        </div>
+      </div>
+    </div>
+    <p class="steps">Marca los capítulos que quieres y pulsa <b>Descargar en la Vita</b>.</p>
+    <ul class="cchs" id="cdchs"></ul>
+    <div class="cta">
+      <button class="btn primary big" id="cnative">Descargar en la Vita</button>
+      <span class="hint">Se guardan en Noboru. El avance se ve en <b>Descargas</b>.</span>
+    </div>
+    <details class="box" id="cmore">
+      <summary>Guardar una copia en este equipo</summary>
+      <p class="hint">Por si quieres conservar los capítulos en tu computadora o teléfono. Es más lento, porque cada página pasa por la Vita.</p>
+      <div class="opts">
+        <label>Cómo guardarlos
+          <select id="cgroup">
+            <option value="chapter">Un archivo por capítulo</option>
+            <option value="range">Por tomos (varios capítulos por archivo)</option>
+            <option value="all">Todo en un solo archivo</option>
+          </select></label>
+        <label id="csizewrap" hidden>Capítulos por archivo <input type="number" id="csize" min="1" value="10"></label>
+        <label><input type="checkbox" id="csave" checked> Guardar en este equipo</label>
+        <label><input type="checkbox" id="csend"> Enviar también a la Vita</label>
+      </div>
+      <div class="row"><button class="btn" id="cdl">Guardar copia</button></div>
+    </details>
+    <ul class="queue" id="cqueue"></ul>
+  </div>
+</div>
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="dname">
+    <div class="row" style="margin-bottom:14px"><button class="btn sm close" id="dclose">Cerrar</button></div>
+    <div class="dhead">
+      <div class="cover" id="dcover"></div>
+      <div class="dmeta">
+        <input id="dname" aria-label="Título (Enter para guardar)" maxlength="300">
+        <div class="src" id="dsrc"></div>
+        <div class="row">
+          <button class="btn" id="dcoverbtn">Cambiar portada</button>
+          <button class="btn danger" id="ddel">Borrar</button>
+          <input type="file" id="dcoverfile" accept="image/jpeg,image/png,image/gif,image/bmp,image/webp" hidden>
+        </div>
+        <div class="confirm" id="dconfirm" hidden>
+          <div>¿Borrar este manga de la Biblioteca? También se borran sus capítulos descargados y su caché.</div>
+          <label id="dfileslbl" hidden><input type="checkbox" id="dfiles"> <span>Borrar también el archivo original</span></label>
+          <div class="row"><button class="btn danger solid" id="ddelok">Sí, borrar</button><button class="btn" id="ddelno">Cancelar</button></div>
+        </div>
+      </div>
+    </div>
+    <ul class="chs" id="dchs"></ul>
+  </div>
+</div>
+
+<div class="reader" id="reader" hidden>
+  <div class="rbar top">
+    <button class="btn sm" id="rclose">Cerrar</button>
+    <span class="t" id="rtitle"></span>
+    <button class="btn sm" id="rmode">Vertical</button>
+  </div>
+  <div class="stage" id="rstage"><img id="rimg" alt=""></div>
+  <div class="scroll" id="rscroll" hidden></div>
+  <div class="rmsg" id="rmsg"></div>
+  <div class="rbar bottom">
+    <button class="btn sm" id="rprev" aria-label="Página anterior">‹</button>
+    <span class="rpi" id="rpi">–</span>
+    <button class="btn sm" id="rnext" aria-label="Página siguiente">›</button>
+    <button class="btn sm" id="rnextch" hidden>Siguiente capítulo</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+var CDN = {
+  jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+  unrar: 'https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/+esm',
+  unrarWasm: 'https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/dist/js/unrar.wasm'
+};
+var IMG = /\.(jpe?g|png|gif|bmp|webp)$/i;
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- helpers ---------- */
+function fmtBytes(n){
+  if(n < 0) return '—';
+  var u = ['B','KB','MB','GB','TB'], i = 0;
+  while(n >= 1024 && i < u.length-1){ n /= 1024; i++; }
+  return (i ? n.toFixed(1) : n) + ' ' + u[i];
+}
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+function getJSON(url){ return fetch(url, {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+var loaded = {};
+function loadScript(src){
+  if(!loaded[src]) loaded[src] = new Promise(function(res, rej){
+    var s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = function(){ delete loaded[src]; rej(new Error('No se pudo descargar ' + src.split('/npm/')[1] + '. ¿Tiene internet el PC?')); };
+    document.head.appendChild(s);
+  });
+  return loaded[src];
+}
+function naturalSort(a, b){ return a.localeCompare(b, undefined, {numeric:true, sensitivity:'base'}); }
+function baseName(n){ return n.replace(/\.[^.]+$/, ''); }
+function pad(n){ return ('0000' + n).slice(-4); }
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick = function(){ go(b.dataset.view); };
+});
+var currentView = null;
+function show(v){
+  document.querySelectorAll('nav button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.view === v); });
+  $('view-up').hidden = v !== 'up'; $('view-lib').hidden = v !== 'lib'; $('view-cat').hidden = v !== 'cat';
+  if(v === 'lib' && currentView !== 'lib') loadLibrary();
+  if(v === 'cat' && currentView !== 'cat') loadCatalogs();
+  currentView = v;
+}
+function go(hash){ if(location.hash !== '#' + hash) location.hash = hash; else route(); }
+
+/* ---------- status ---------- */
+var lastImporting = 0, online = true;
+function refreshStatus(){
+  return getJSON('/api/status').then(function(s){
+    online = true;
+    var html = '<span class="stat">Mangas <b>' + s.library + '</b></span>' +
+      '<span class="stat">Espacio libre <b>' + fmtBytes(s.free) + '</b></span>';
+    if(s.importing > 0) html += '<span class="stat live">Importando <b>' + s.importing + '</b></span>';
+    $('stats').innerHTML = html;
+    if(lastImporting > 0 && s.importing === 0 && !$('view-lib').hidden) loadLibrary();
+    lastImporting = s.importing;
+    return s;
+  }).catch(function(){
+    online = false;
+    $('stats').innerHTML = '<span class="stat off">Sin conexión con la Vita. ¿Sigue activo el servidor web en Noboru?</span>';
+  });
+}
+setInterval(refreshStatus, 4000);
+refreshStatus();
+
+/* ---------- library ---------- */
+var library = [];
+function loadLibrary(){
+  return getJSON('/api/library').then(function(list){ library = list; renderLibrary(); })
+    .catch(function(){ toast('No se pudo leer la biblioteca'); });
+}
+function renderLibrary(){
+  var q = $('q').value.trim().toLowerCase(), sort = $('sort').value;
+  var items = library.map(function(m, i){ m.i = i; return m; }).filter(function(m){ return !q || m.name.toLowerCase().indexOf(q) >= 0; });
+  if(sort === 'az') items.sort(function(a,b){ return naturalSort(a.name, b.name); });
+  else if(sort === 'za') items.sort(function(a,b){ return naturalSort(b.name, a.name); });
+  else items.sort(function(a,b){ return b.i - a.i; });
+  var grid = $('grid'); grid.textContent = '';
+  items.forEach(function(m){
+    var card = document.createElement('div'); card.className = 'card';
+    card.tabIndex = 0; card.setAttribute('role', 'button');
+    card.onclick = function(){ go('lib/' + m.key); };
+    card.onkeydown = function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.onclick(); } };
+    var cover = coverEl(m);
+    var t = document.createElement('div'); t.className = 'title'; t.textContent = m.name; t.title = m.name;
+    var s = document.createElement('div'); s.className = 'src';
+    s.textContent = (m.source === 'IMPORTED' ? 'Importado' : m.source) + (m.location === 'uma0' ? ' · uma0' : '');
+    card.append(cover, t, s); grid.appendChild(card);
+  });
+  $('libempty').hidden = items.length > 0;
+  if(!library.length) $('libempty').textContent = 'La biblioteca está vacía. Sube tu primer manga desde la pestaña Subir.';
+  else $('libempty').textContent = 'No hay mangas que coincidan.';
+}
+$('q').oninput = renderLibrary; $('sort').onchange = renderLibrary; $('reload').onclick = loadLibrary;
+
+/* Cover box with initial as fallback. coverRev busts the browser cache after "Cambiar portada". */
+var coverRev = {};
+function coverEl(m, el){
+  var cover = el || document.createElement('div'); cover.className = 'cover'; cover.textContent = (m.name.trim()[0] || '?').toUpperCase();
+  var img = new Image(); img.loading = 'lazy'; img.alt = '';
+  img.src = '/cover/' + encodeURIComponent(m.key) + (coverRev[m.key] ? '?v=' + coverRev[m.key] : '');
+  img.onerror = function(){ img.remove(); };
+  cover.appendChild(img);
+  return cover;
+}
+function api(method, url, body){
+  return fetch(url, {method: method, body: body, cache: 'no-store'}).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if(!r.ok || j.ok === false) throw new Error(j.error || ERRORS[r.status] || ('Error ' + r.status));
+      return j;
+    });
+  });
+}
+function mangaURL(key){ return '/api/manga/' + encodeURIComponent(key); }
+
+/* ---------- detail ---------- */
+var detail = null, detailTimer = 0;
+function openDetail(key){
+  $('sheet').hidden = false; document.body.style.overflow = 'hidden';
+  if(!detail || detail.key !== key){
+    $('dname').value = ''; $('dsrc').textContent = 'Cargando…'; $('dchs').textContent = ''; $('dcover').textContent = '';
+  }
+  $('dconfirm').hidden = true;
+  return loadDetail(key);
+}
+function loadDetail(key){
+  return getJSON(mangaURL(key)).then(function(m){
+    if($('sheet').hidden) return;
+    var first = !detail || detail.key !== m.key;
+    detail = m; renderDetail(first);
+    // Keep the state of queued downloads fresh while the panel is open
+    clearTimeout(detailTimer);
+    if(m.chapters.some(function(c){ return c.downloading; })) detailTimer = setTimeout(function(){ if(!$('sheet').hidden && detail && detail.key === key) loadDetail(key); }, 4000);
+  }).catch(function(){ toast('No se encontró el manga'); go('lib'); });
+}
+function closeDetail(){ $('sheet').hidden = true; document.body.style.overflow = ''; clearTimeout(detailTimer); }
+function renderDetail(first){
+  var m = detail;
+  if(first || document.activeElement !== $('dname')) $('dname').value = m.name;
+  if(first) coverEl(m, $('dcover'));
+  var dl = m.chapters.filter(function(c){ return c.downloaded; }).length;
+  $('dsrc').textContent = (m.imported ? 'Importado' : m.source) + (m.location === 'uma0' ? ' · uma0' : '') + ' · ' + m.chapters.length + ' capítulos · ' + dl + ' descargados';
+  $('dfileslbl').hidden = !m.importFile;
+  if(m.importFile) $('dfileslbl').querySelector('span').textContent = 'Borrar también el archivo original (' + m.importFile + ')';
+  var ul = $('dchs'); ul.textContent = '';
+  if(!m.chapters.length){ var e = document.createElement('li'); e.className = 'empty'; e.textContent = 'No hay capítulos guardados en la caché de este manga. Ábrelo una vez en la Vita.'; ul.appendChild(e); }
+  m.chapters.forEach(function(c){
+    var li = document.createElement('li'); li.className = 'ch';
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = c.name; n.title = c.name;
+    var st = document.createElement('span'); st.className = 'st';
+    var parts = [];
+    if(c.downloading){ parts.push('Descargando…'); st.classList.add('live'); }
+    else if(c.downloaded){ parts.push(m.imported ? 'En la Vita' : 'Descargado'); st.classList.add('ok'); }
+    else parts.push('No descargado');
+    if(c.bookmark === true) parts.push('leído');
+    else if(typeof c.bookmark === 'number') parts.push('página ' + c.bookmark);
+    st.textContent = parts.join(' · ');
+    var acts = document.createElement('span'); acts.className = 'acts';
+    if(c.downloaded) acts.appendChild(button('Leer', 'primary', function(){ go('read/' + m.key + '/' + c.index); }));
+    if(c.downloaded && !m.imported) acts.appendChild(confirmButton('Borrar', function(b){
+      b.disabled = true;
+      api('DELETE', mangaURL(m.key) + '/chapter/' + c.index).then(function(){ toast('Capítulo borrado'); loadDetail(m.key); })
+        .catch(function(e){ b.disabled = false; toast(e.message); });
+    }));
+    if(!c.downloaded && !c.downloading && !m.imported) acts.appendChild(button('Descargar', '', function(b){
+      b.disabled = true;
+      api('POST', mangaURL(m.key) + '/chapter/' + c.index + '/download').then(function(){ toast('Descarga en cola en la Vita'); loadDetail(m.key); })
+        .catch(function(e){ b.disabled = false; toast(e.message); });
+    }));
+    li.append(n, st, acts); ul.appendChild(li);
+  });
+}
+function button(text, cls, fn){
+  var b = document.createElement('button'); b.className = 'btn sm ' + (cls || ''); b.textContent = text;
+  b.onclick = function(){ fn(b); }; return b;
+}
+/* Two-step button: the first click asks, the second one (within 4 s) confirms */
+function confirmButton(text, fn){
+  var t = 0;
+  var b = button(text, 'danger', function(){
+    if(!b.classList.contains('solid')){
+      b.classList.add('solid'); b.textContent = '¿Seguro?';
+      t = setTimeout(function(){ b.classList.remove('solid'); b.textContent = text; }, 4000);
+      return;
+    }
+    clearTimeout(t); fn(b);
+  });
+  return b;
+}
+function saveName(){
+  if(!detail) return;
+  var name = $('dname').value.trim();
+  if(!name){ $('dname').value = detail.name; return; }
+  if(name === detail.name) return;
+  var m = detail;
+  api('PATCH', mangaURL(m.key), JSON.stringify({name: name})).then(function(r){
+    m.name = r.name; if(detail === m) $('dname').value = r.name;
+    library.forEach(function(x){ if(x.key === m.key) x.name = r.name; }); renderLibrary();
+    toast('Título guardado');
+  }).catch(function(e){ toast(e.message); if(detail === m) $('dname').value = m.name; });
+}
+$('dname').onkeydown = function(e){
+  if(e.key === 'Enter'){ e.preventDefault(); $('dname').blur(); }
+  else if(e.key === 'Escape'){ e.stopPropagation(); $('dname').value = detail ? detail.name : ''; $('dname').blur(); }
+};
+$('dname').onblur = saveName;
+$('dclose').onclick = function(){ go('lib'); };
+$('sheet').onclick = function(e){ if(e.target === $('sheet')) go('lib'); };
+$('dcoverbtn').onclick = function(){ $('dcoverfile').click(); };
+$('dcoverfile').onchange = function(){
+  var f = $('dcoverfile').files[0], m = detail; $('dcoverfile').value = '';
+  if(!f || !m) return;
+  if(f.size > 4 * 1024 * 1024){ toast('La imagen supera 4 MB'); return; }
+  $('dcoverbtn').disabled = true;
+  api('PUT', mangaURL(m.key) + '/cover', f).then(function(){
+    coverRev[m.key] = Date.now(); coverEl(m, $('dcover')); renderLibrary(); toast('Portada cambiada');
+  }).catch(function(e){ toast(e.message); }).then(function(){ $('dcoverbtn').disabled = false; });
+};
+$('ddel').onclick = function(){ $('dfiles').checked = false; $('dconfirm').hidden = false; $('ddelok').focus(); };
+$('ddelno').onclick = function(){ $('dconfirm').hidden = true; };
+$('ddelok').onclick = function(){
+  var m = detail; if(!m) return;
+  $('ddelok').disabled = true;
+  api('DELETE', mangaURL(m.key) + ($('dfiles').checked ? '?files=1' : '')).then(function(r){
+    toast('Borrado: ' + m.name + (r.fileRemoved ? ' (y su archivo)' : ''));
+    library = library.filter(function(x){ return x.key !== m.key; }); detail = null;
+    go('lib'); renderLibrary(); refreshStatus();
+  }).catch(function(e){ toast(e.message); }).then(function(){ $('ddelok').disabled = false; });
+};
+
+/* ---------- reader ---------- */
+var R = {key: null, n: 0, total: 0, page: 1, vertical: false, token: 0, title: ''};
+try { R.vertical = localStorage.getItem('noboru.vertical') === '1'; } catch(e){}
+function pageURL(i){ return mangaURL(R.key) + '/chapter/' + R.n + '/page/' + i; }
+function openReader(key, n){
+  closeDetail();
+  $('reader').hidden = false; document.body.style.overflow = 'hidden';
+  if(R.key === key && R.n === n && R.total) return;
+  var token = ++R.token;
+  R.key = key; R.n = n; R.total = 0; R.page = 1;
+  $('rmsg').textContent = 'Cargando…'; $('rimg').removeAttribute('src'); $('rscroll').textContent = ''; $('rpi').textContent = '–';
+  $('rnextch').hidden = true;
+  var info = detail && detail.key === key ? Promise.resolve(detail) : getJSON(mangaURL(key)).then(function(m){ detail = m; return m; });
+  Promise.all([info, getJSON(mangaURL(key) + '/chapter/' + n + '/pages')]).then(function(r){
+    if(token !== R.token) return;
+    var m = r[0], ch = m.chapters[n - 1];
+    R.title = m.name + (ch ? ' · ' + ch.name : ''); $('rtitle').textContent = R.title;
+    var next = m.chapters[n];
+    R.next = next && next.downloaded ? next.index : 0;
+    R.total = r[1].pages;
+    if(!R.total){ $('rmsg').textContent = 'Este capítulo no tiene páginas disponibles en la Vita.'; return; }
+    $('rmsg').textContent = '';
+    applyMode();
+  }).catch(function(){ if(token === R.token) $('rmsg').textContent = 'No se pudo abrir el capítulo.'; });
+}
+function closeReader(){ R.token++; R.key = null; R.total = 0; $('reader').hidden = true; $('rimg').removeAttribute('src'); $('rscroll').textContent = ''; document.body.style.overflow = ''; }
+function applyMode(){
+  $('rmode').textContent = R.vertical ? 'Paginado' : 'Vertical';
+  $('rstage').hidden = R.vertical; $('rscroll').hidden = !R.vertical;
+  if(!R.total) return;
+  if(R.vertical) buildScroll(); else showPage(R.page);
+}
+function indicator(){
+  $('rpi').textContent = R.page + ' / ' + R.total;
+  $('rprev').disabled = R.page <= 1; $('rnext').disabled = R.page >= R.total;
+  $('rnextch').hidden = !(R.next && R.page >= R.total);
+}
+/* Paged mode: one <img>, preloading only the next page so the Vita serves one request at a time */
+var preload = new Image();
+function showPage(i){
+  if(!R.total) return;
+  R.page = Math.max(1, Math.min(R.total, i)); indicator();
+  var img = $('rimg'), token = R.token, p = R.page;
+  $('rmsg').textContent = '';
+  img.onload = function(){ if(token === R.token && p < R.total) preload.src = pageURL(p + 1); };
+  img.onerror = function(){ if(token === R.token) $('rmsg').textContent = 'No se pudo cargar la página ' + p; };
+  img.src = pageURL(p);
+}
+function step(d){
+  if(R.vertical){
+    var imgs = $('rscroll').children, t = imgs[R.page - 1 + d];
+    if(t) t.scrollIntoView({block: 'start'});
+    return;
+  }
+  if(d > 0 && R.page >= R.total){ if(R.next) go('read/' + R.key + '/' + R.next); return; }
+  showPage(R.page + d);
+}
+/* Vertical mode: placeholders for every page, loaded strictly one after another */
+function buildScroll(){
+  var box = $('rscroll'), token = R.token, start = R.page; box.textContent = '';
+  for(var i = 1; i <= R.total; i++){ var im = document.createElement('img'); im.alt = 'Página ' + i; im.dataset.i = i; box.appendChild(im); }
+  var next = 1;
+  function loadNext(){
+    if(token !== R.token || !R.vertical || next > R.total) return;
+    var im = box.children[next - 1]; next++;
+    im.onload = function(){ im.classList.add('ok'); loadNext(); };
+    im.onerror = function(){ loadNext(); };
+    im.src = pageURL(+im.dataset.i);
+  }
+  loadNext();
+  if(start > 1) box.children[start - 1].scrollIntoView({block: 'start'});
+  indicator();
+}
+$('rscroll').onscroll = function(){
+  var box = $('rscroll'), mid = box.scrollTop + box.clientHeight / 3, imgs = box.children, p = 1;
+  for(var i = 0; i < imgs.length; i++){ if(imgs[i].offsetTop <= mid) p = i + 1; else break; }
+  if(p !== R.page){ R.page = p; indicator(); }
+};
+$('rmode').onclick = function(){
+  R.vertical = !R.vertical;
+  try { localStorage.setItem('noboru.vertical', R.vertical ? '1' : '0'); } catch(e){}
+  applyMode();
+};
+$('rclose').onclick = function(){ go('lib/' + R.key); };
+$('rprev').onclick = function(){ step(-1); };
+$('rnext').onclick = function(){ step(1); };
+$('rnextch').onclick = function(){ if(R.next) go('read/' + R.key + '/' + R.next); };
+/* Tap/click: left third back, right third forward, middle toggles the bars */
+$('rstage').onclick = function(e){
+  var w = window.innerWidth;
+  if(e.clientX < w / 3) step(-1); else if(e.clientX > w * 2 / 3) step(1); else $('reader').classList.toggle('hideui');
+};
+$('rscroll').onclick = function(){ $('reader').classList.toggle('hideui'); };
+var touch = null;
+$('rstage').addEventListener('touchstart', function(e){ touch = e.touches.length === 1 ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
+$('rstage').addEventListener('touchend', function(e){
+  if(!touch || !e.changedTouches.length) return;
+  var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y; touch = null;
+  if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){ e.preventDefault(); step(dx < 0 ? 1 : -1); }
+});
+document.addEventListener('keydown', function(e){
+  if(!$('reader').hidden){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !R.vertical)){ e.preventDefault(); step(1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); step(-1); }
+    else if(e.key === 'Escape') $('rclose').onclick();
+  } else if(!$('csheet').hidden && e.key === 'Escape'){
+    go('cat');
+  } else if(!$('sheet').hidden && e.key === 'Escape'){
+    if(!$('dconfirm').hidden) $('dconfirm').hidden = true; else go('lib');
+  }
+});
+
+/* ---------- hash routing: #up, #lib, #lib/<key>, #read/<key>/<n> ---------- */
+function route(){
+  var h = decodeURIComponent(location.hash.replace(/^#/, '')), p = h.split('/');
+  if(p[0] === 'read' && p[1] && +p[2] > 0){ show('lib'); openReader(p[1], +p[2]); return; }
+  if(!$('reader').hidden) closeReader();
+  if(p[0] === 'lib'){ closeCatDetail(); show('lib'); if(p[1]) openDetail(p[1]); else closeDetail(); return; }
+  closeDetail();
+  if(p[0] === 'cat'){ show('cat'); if(+p[1] > 0) openCatDetail(+p[1]); else closeCatDetail(); return; }
+  closeCatDetail(); show(p[0] === 'up' ? 'up' : 'lib');
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- queue UI ---------- */
+function addItem(file, kind){
+  var li = document.createElement('li'); li.className = 'item';
+  li.innerHTML = '<span class="tag"></span><span class="name"></span><span class="pct"></span><span class="state">En cola</span><div class="track"><div class="fill"></div></div>';
+  li.querySelector('.tag').textContent = kind;
+  if(kind === 'cbr' || kind === 'pdf') li.querySelector('.tag').classList.add('cv');
+  li.querySelector('.name').textContent = file.name; li.querySelector('.name').title = file.name;
+  $('queue').prepend(li);
+  return {
+    stage: function(text, cls){ li.className = 'item ' + (cls || ''); li.querySelector('.state').textContent = text; },
+    progress: function(p){ li.querySelector('.fill').style.width = Math.round(p * 100) + '%'; li.querySelector('.pct').textContent = Math.round(p * 100) + '%'; },
+    done: function(text){ li.className = 'item done'; li.querySelector('.state').textContent = text; li.querySelector('.pct').textContent = ''; },
+    fail: function(text){ li.className = 'item error'; li.querySelector('.state').textContent = text; li.querySelector('.pct').textContent = ''; }
+  };
+}
+
+/* ---------- detection ---------- */
+function sniff(file){
+  return file.slice(0, 8).arrayBuffer().then(function(b){
+    var u = new Uint8Array(b), s = String.fromCharCode.apply(null, u);
+    if(u[0] === 0x50 && u[1] === 0x4B) return 'zip';
+    if(s.indexOf('Rar!') === 0) return 'rar';
+    if(s.indexOf('%PDF') === 0) return 'pdf';
+    return 'unknown';
+  });
+}
+
+/* ---------- converters ---------- */
+function zipImages(entries, ui){
+  // entries: [{name, data}] already sorted. Images are already compressed: STORE is faster and the Vita reads it fine.
+  var zip = new JSZip();
+  entries.forEach(function(e, i){ zip.file(pad(i + 1) + '.' + e.ext, e.data, {binary:true, compression:'STORE'}); });
+  return zip.generateAsync({type:'blob', compression:'STORE'}, function(m){ ui.progress(0.85 + m.percent / 100 * 0.15); });
+}
+function convertRar(file, ui){
+  ui.stage('Descargando el descompresor de RAR…', 'convert');
+  return Promise.all([loadScript(CDN.jszip), import(CDN.unrar), fetch(CDN.unrarWasm).then(function(r){ if(!r.ok) throw new Error('unrar.wasm ' + r.status); return r.arrayBuffer(); }), file.arrayBuffer()])
+    .then(function(r){
+      ui.stage('Descomprimiendo CBR…', 'convert');
+      return r[1].createExtractorFromData({wasmBinary: r[2], data: r[3]});
+    }).then(function(ex){
+      var headers = Array.from(ex.getFileList().fileHeaders).filter(function(h){ return !h.flags.directory && IMG.test(h.name) && !/(^|\/)__MACOSX\//.test(h.name); });
+      if(!headers.length) throw new Error('El CBR no contiene imágenes compatibles');
+      if(headers.some(function(h){ return h.flags.encrypted; })) throw new Error('El CBR está protegido con contraseña');
+      var names = headers.map(function(h){ return h.name; }).sort(naturalSort), byName = {}, done = 0;
+      var out = ex.extract({files: names}).files;
+      for(var f of out){ byName[f.fileHeader.name] = f.extraction; ui.progress(++done / names.length * 0.85); }
+      ui.stage('Empaquetando como CBZ…', 'convert');
+      return zipImages(names.map(function(n){ return {data: byName[n], ext: n.split('.').pop().toLowerCase().replace('jpeg','jpg')}; }), ui);
+    });
+}
+function convertPdf(file, ui){
+  var target = parseInt($('pdfq').value, 10);
+  ui.stage('Descargando el lector de PDF…', 'convert');
+  return Promise.all([loadScript(CDN.jszip), loadScript(CDN.pdf), file.arrayBuffer()]).then(function(r){
+    pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
+    return pdfjsLib.getDocument({data: r[2]}).promise;
+  }).then(function(pdf){
+    var entries = [], canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    var n = pdf.numPages, i = 0;
+    function step(){
+      if(i >= n){ ui.stage('Empaquetando como CBZ…', 'convert'); return zipImages(entries, ui); }
+      i++;
+      ui.stage('Convirtiendo página ' + i + ' de ' + n + '…', 'convert');
+      return pdf.getPage(i).then(function(page){
+        var v = page.getViewport({scale: 1});
+        // Fit the target height but keep the width within 2048 px (Vita texture limits).
+        var scale = Math.min(target / v.height, 2048 / v.width);
+        var vp = page.getViewport({scale: scale});
+        canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return page.render({canvasContext: ctx, viewport: vp}).promise;
+      }).then(function(){
+        return new Promise(function(res){ canvas.toBlob(res, 'image/jpeg', 0.85); });
+      }).then(function(blob){
+        entries.push({data: blob, ext: 'jpg'}); ui.progress(i / n * 0.85); return step();
+      });
+    }
+    return step();
+  });
+}
+
+/* ---------- upload ---------- */
+function upload(blob, name, ui){
+  return new Promise(function(res, rej){
+    var x = new XMLHttpRequest();
+    x.open('POST', '/upload?name=' + encodeURIComponent(name));
+    x.upload.onprogress = function(e){ if(e.lengthComputable) ui.progress(e.loaded / e.total); };
+    x.onload = function(){
+      var r = {}; try { r = JSON.parse(x.responseText); } catch(e){}
+      if(x.status === 200 && r.ok) res(r.name);
+      else rej(new Error(ERRORS[x.status] || r.error || ('Error ' + x.status)));
+    };
+    x.onerror = function(){ rej(new Error('Se perdió la conexión con la Vita')); };
+    x.send(blob);
+  });
+}
+var ERRORS = {
+  400: 'Nombre o formato no válido',
+  409: 'Ya existe un archivo con ese nombre',
+  413: 'El archivo es demasiado grande',
+  507: 'No queda espacio en la Vita'
+};
+
+var queue = [], busy = false;
+function enqueue(files){
+  Array.from(files).forEach(function(f){
+    var ext = (f.name.split('.').pop() || '').toLowerCase();
+    var kind = ext === 'rar' ? 'cbr' : ext;
+    var ui = addItem(f, kind);
+    if(['cbz','zip','cbr','pdf'].indexOf(kind) < 0){ ui.fail('Formato no compatible. Usa CBZ, ZIP, CBR o PDF.'); return; }
+    queue.push({file: f, ui: ui});
+  });
+  run();
+}
+function run(){
+  if(busy || !queue.length) return;
+  busy = true;
+  var job = queue.shift(), f = job.file, ui = job.ui;
+  sniff(f).then(function(real){
+    // Trust the content, not the extension: many .cbr files are really ZIPs.
+    if(real === 'zip') return {blob: f, name: baseName(f.name) + '.cbz'};
+    if(real === 'rar') return convertRar(f, ui).then(function(b){ return {blob: b, name: baseName(f.name) + '.cbz'}; });
+    if(real === 'pdf') return convertPdf(f, ui).then(function(b){ return {blob: b, name: baseName(f.name) + '.cbz'}; });
+    throw new Error('El contenido no es un ZIP, RAR ni PDF válido');
+  }).then(function(r){
+    ui.stage('Subiendo ' + fmtBytes(r.blob.size) + '…'); ui.progress(0);
+    return upload(r.blob, r.name, ui);
+  }).then(function(name){
+    ui.done('Enviado como ' + name + '. Noboru lo está añadiendo a la Biblioteca.');
+    toast('Enviado: ' + name);
+    refreshStatus();
+  }).catch(function(e){
+    ui.fail(e && e.message ? e.message : String(e));
+  }).then(function(){ busy = false; run(); });
+}
+
+/* ---------- drop zone ---------- */
+var drop = $('drop'), input = $('file');
+drop.onclick = function(){ input.click(); };
+drop.onkeydown = function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); input.click(); } };
+input.onchange = function(){ enqueue(input.files); input.value = ''; };
+['dragenter','dragover'].forEach(function(t){ document.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave','drop'].forEach(function(t){ document.addEventListener(t, function(e){ e.preventDefault(); if(t === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }); });
+document.addEventListener('drop', function(e){ if(e.dataTransfer && e.dataTransfer.files.length){ go('up'); enqueue(e.dataTransfer.files); } });
+window.addEventListener('beforeunload', function(e){ if(busy || queue.length || C.jobs.length || C.busy){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- catalogs ----------
+   The Vita runs the app's parsers and proxies every image (the sites send no CORS headers).
+   Catalog requests can take a while: the Vita answers when the parser finishes (max 60 s). */
+var C = {list: [], cat: null, mode: 'popular', page: 1, query: '', noPages: true, seq: 0, detail: null, last: -1, jobs: [], busy: false, loaded: false};
+var CAT_ERRORS = {404: 'Ya no está en la memoria de la Vita. Vuelve a cargar la lista.', 502: 'El catálogo no respondió', 504: 'La Vita tardó demasiado en responder'};
+function store(k, v){ try { if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){} return null; }
+function catJSON(url){
+  return fetch(url, {cache: 'no-store'}).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if(!r.ok || j.ok === false) throw new Error(CAT_ERRORS[r.status] || j.error || ('Error ' + r.status));
+      return j;
+    });
+  });
+}
+function catURL(id){ return '/api/catalog/manga/' + id; }
+
+/* Covers go through the Vita one or two at a time so API requests still find a free connection */
+var coverQ = [], coverActive = 0, coverToken = 0;
+function queueCover(box, id){
+  coverQ.push({box: box, id: id, token: coverToken}); pumpCovers();
+}
+function pumpCovers(){
+  while(coverActive < 2 && coverQ.length){
+    var job = coverQ.shift();
+    if(job.token !== coverToken) continue;
+    coverActive++;
+    (function(job){
+      var img = new Image(); img.alt = '';
+      var done = function(){ coverActive--; pumpCovers(); };
+      img.onload = function(){ job.box.appendChild(img); done(); };
+      img.onerror = done;
+      img.src = catURL(job.id) + '/cover';
+    })(job);
+  }
+}
+
+function loadCatalogs(){
+  if(C.loaded) return;
+  $('cstatus').textContent = 'Cargando catálogos…';
+  catJSON('/api/catalogs').then(function(list){
+    C.loaded = true; C.list = list;
+    var sel = $('ccat'); sel.textContent = '';
+    if(!list.length){ $('cstatus').textContent = 'No hay catálogos disponibles. En la app, revisa el idioma de los catálogos y el ajuste NSFW.'; return; }
+    list.forEach(function(c){
+      var o = document.createElement('option'); o.value = c.id; sel.appendChild(o);
+    });
+    applyCatStatus(list);
+    var saved = store('noboru.catalog');
+    sel.value = list.some(function(c){ return c.id === saved; }) ? saved : list[0].id;
+    selectCatalog();
+  }).catch(function(e){ $('cstatus').textContent = 'No se pudieron leer los catálogos: ' + e.message; });
+}
+var CAT_STATE = {online:'Conectado', offline:'Sin conexión', checking:'Comprobando…', unknown:'Estado desconocido'};
+var CAT_DOT = {online:'🟢 ', offline:'🔴 ', checking:'⚪ ', unknown:'⚪ '};
+var catStatusTimer = null;
+function applyCatStatus(list){
+  var byId = {};
+  list.forEach(function(c){ byId[c.id] = c.status || 'unknown'; });
+  C.list.forEach(function(c){ if(byId[c.id]) c.status = byId[c.id]; });
+  Array.prototype.forEach.call($('ccat').options, function(o){
+    var c = C.list.filter(function(x){ return x.id === o.value; })[0]; if(!c) return;
+    var st = c.status || 'unknown';
+    o.textContent = CAT_DOT[st] + c.name + ' · ' + c.lang + (c.nsfw ? ' · +18' : '') + (st === 'offline' ? ' · ' + CAT_STATE.offline : '');
+    o.title = CAT_STATE[st];
+  });
+  showCatState();
+  clearTimeout(catStatusTimer);
+  if(C.list.some(function(c){ return c.status === 'checking'; })){
+    catStatusTimer = setTimeout(function(){
+      catJSON('/api/catalogs').then(applyCatStatus).catch(function(){});
+    }, 3000);
+  }
+}
+function showCatState(){
+  var el = $('cstate'), c = C.list.filter(function(x){ return x.id === $('ccat').value; })[0];
+  if(!c){ el.hidden = true; return; }
+  var st = c.status || 'unknown';
+  el.hidden = false; el.className = 'catstate ' + st;
+  el.textContent = st === 'offline' ? 'Sin conexión con el servidor: puede que no cargue' : CAT_STATE[st];
+}
+function selectCatalog(){
+  C.cat = C.list.filter(function(c){ return c.id === $('ccat').value; })[0];
+  showCatState();
+  if(!C.cat) return;
+  store('noboru.catalog', C.cat.id);
+  $('cmodes').querySelectorAll('button').forEach(function(b){ b.hidden = C.cat.modes.indexOf(b.dataset.mode) < 0; });
+  setCatMode(C.cat.modes.indexOf(C.mode) >= 0 ? C.mode : C.cat.modes[0]);
+}
+function setCatMode(mode){
+  C.mode = mode; C.page = 1;
+  $('cmodes').querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.mode === mode); });
+  $('csearch').hidden = mode !== 'search';
+  if(!mode){ $('cstatus').textContent = 'Este catálogo no tiene modos que se puedan usar desde la web.'; $('cgrid').textContent = ''; pager(false); return; }
+  if(mode === 'search'){
+    C.seq++; coverToken++; $('cgrid').textContent = ''; pager(false);
+    $('cstatus').textContent = 'Escribe un título y pulsa Buscar.'; $('cq').focus();
+    return;
+  }
+  loadCatList();
+}
+function pager(on){
+  $('cprev').disabled = !on || C.page <= 1; $('cnext').disabled = !on || C.noPages;
+  $('cpage').textContent = on ? 'Página ' + C.page : '';
+}
+function loadCatList(){
+  var seq = ++C.seq; coverToken++;
+  $('cstatus').textContent = 'La Vita está consultando ' + C.cat.name + '…';
+  $('cgrid').textContent = ''; pager(false);
+  var q = 'id=' + encodeURIComponent(C.cat.id) + '&mode=' + C.mode + '&page=' + C.page + (C.mode === 'search' ? '&q=' + encodeURIComponent(C.query) : '');
+  catJSON('/api/catalog/list?' + q).then(function(r){
+    if(seq !== C.seq) return;
+    C.noPages = r.noPages || !r.items.length;
+    $('cstatus').textContent = r.items.length ? r.items.length + ' títulos' : 'Sin resultados.';
+    r.items.forEach(function(m){
+      var card = document.createElement('div'); card.className = 'card'; card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.onclick = function(){ go('cat/' + m.id); };
+      card.onkeydown = function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); card.onclick(); } };
+      var cover = document.createElement('div'); cover.className = 'cover'; cover.textContent = (m.name.trim()[0] || '?').toUpperCase();
+      queueCover(cover, m.id);
+      var t = document.createElement('div'); t.className = 'title'; t.textContent = m.name; t.title = m.name;
+      card.append(cover, t); $('cgrid').appendChild(card);
+    });
+    pager(true);
+  }).catch(function(e){ if(seq === C.seq){ $('cstatus').textContent = 'Error: ' + e.message; pager(true); } });
+}
+$('ccat').onchange = selectCatalog;
+$('cmodes').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ setCatMode(b.dataset.mode); }; });
+$('csearch').onsubmit = function(e){ e.preventDefault(); C.query = $('cq').value.trim(); C.page = 1; if(C.query) loadCatList(); };
+$('cprev').onclick = function(){ if(C.page > 1){ C.page--; loadCatList(); window.scrollTo(0, 0); } };
+$('cnext').onclick = function(){ if(!C.noPages){ C.page++; loadCatList(); window.scrollTo(0, 0); } };
+
+/* ---------- catalog detail ---------- */
+function openCatDetail(id){
+  $('csheet').hidden = false; document.body.style.overflow = 'hidden';
+  if(C.detail && C.detail.id === id) return;
+  C.detail = null; C.last = -1;
+  $('cdname').textContent = ''; $('cdsrc').textContent = 'La Vita está leyendo los capítulos…'; $('cdchs').textContent = ''; $('cscount').textContent = '';
+  var cover = $('cdcover'); cover.className = 'cover'; cover.textContent = '';
+  var img = new Image(); img.alt = ''; img.onerror = function(){ img.remove(); }; img.src = catURL(id) + '/cover'; cover.appendChild(img);
+  loadCatDetail(id);
+}
+function loadCatDetail(id, keep){
+  return catJSON(catURL(id)).then(function(m){
+    if($('csheet').hidden) return;
+    var sel = keep ? selectedChapters() : [];
+    C.detail = m; renderCatDetail(sel);
+  }).catch(function(e){ if(!$('csheet').hidden) $('cdsrc').textContent = 'Error: ' + e.message; });
+}
+function closeCatDetail(){ $('csheet').hidden = true; if($('sheet').hidden && $('reader').hidden) document.body.style.overflow = ''; }
+function renderCatDetail(sel){
+  var m = C.detail;
+  $('cdname').textContent = m.name;
+  var cat = C.list.filter(function(c){ return c.id === m.source; })[0];
+  $('cdsrc').textContent = (cat ? cat.name : m.source) + ' · ' + m.chapters.length + ' capítulos';
+  var ul = $('cdchs'); ul.textContent = '';
+  if(!m.chapters.length){ var e = document.createElement('li'); e.className = 'empty'; e.textContent = 'El catálogo no devolvió capítulos.'; ul.appendChild(e); }
+  m.chapters.forEach(function(c, i){
+    var li = document.createElement('li'); li.className = 'cch';
+    var lab = document.createElement('label');
+    var box = document.createElement('input'); box.type = 'checkbox'; box.value = c.index; box.checked = sel.indexOf(c.index) >= 0;
+    /* Shift+click selects the range from the previous click */
+    box.onclick = function(e){
+      if(e.shiftKey && C.last >= 0){
+        var boxes = ul.querySelectorAll('input'), a = Math.min(C.last, i), b = Math.max(C.last, i);
+        for(var k = a; k <= b; k++) boxes[k].checked = box.checked;
+      }
+      C.last = i; countSel();
+    };
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = c.name; n.title = c.name;
+    var st = document.createElement('span'); st.className = 'st';
+    if(c.downloading){ st.textContent = 'Descargando en la Vita…'; st.classList.add('live'); }
+    else if(c.downloaded){ st.textContent = 'En la Vita'; st.classList.add('ok'); }
+    lab.append(box, n, st); li.appendChild(lab); ul.appendChild(li);
+  });
+  countSel();
+}
+function selectedChapters(){
+  return Array.prototype.map.call($('cdchs').querySelectorAll('input:checked'), function(b){ return +b.value; });
+}
+function countSel(){
+  var n = selectedChapters().length, total = C.detail ? C.detail.chapters.length : 0;
+  $('cscount').textContent = n + ' de ' + total + ' seleccionados';
+  $('cdl').disabled = $('cnative').disabled = n === 0;
+  $('cnative').textContent = n ? 'Descargar en la Vita (' + n + (n === 1 ? ' capítulo)' : ' capítulos)') : 'Descargar en la Vita';
+}
+function setAll(fn){ $('cdchs').querySelectorAll('input').forEach(function(b){ b.checked = fn(b.checked); }); countSel(); }
+$('csall').onclick = function(){ setAll(function(){ return true; }); };
+$('csnone').onclick = function(){ setAll(function(){ return false; }); };
+$('csinv').onclick = function(){
+  var chs = C.detail ? C.detail.chapters : [];
+  $('cdchs').querySelectorAll('input').forEach(function(b){ var c = chs[+b.value - 1]; b.checked = !!c && !c.downloaded && !c.downloading; });
+  countSel();
+};
+$('cdclose').onclick = function(){ go('cat'); };
+$('csheet').onclick = function(e){ if(e.target === $('csheet')) go('cat'); };
+$('cgroup').value = store('noboru.group') || 'chapter';
+$('csize').value = store('noboru.groupSize') || 10;
+$('csave').checked = store('noboru.save') !== '0';
+$('csend').checked = store('noboru.send') === '1';
+function syncGroup(){ $('csizewrap').hidden = $('cgroup').value !== 'range'; }
+$('cgroup').onchange = syncGroup; syncGroup();
+
+/* Lists come newest first: reading order is the reverse */
+function readingOrder(){ return selectedChapters().sort(function(a, b){ return b - a; }); }
+
+$('cnative').onclick = function(){
+  var m = C.detail, list = readingOrder(); if(!m || !list.length) return;
+  var b = $('cnative'); b.disabled = true;
+  var ok = 0, skipped = 0, failed = '';
+  list.reduce(function(p, idx){
+    return p.then(function(){
+      return fetch(catURL(m.id) + '/chapter/' + idx + '/download', {method: 'POST', cache: 'no-store'}).then(function(r){
+        if(r.ok) ok++; else if(r.status === 409) skipped++; else return r.json().catch(function(){ return {}; }).then(function(j){ failed = CAT_ERRORS[r.status] || j.error || ('Error ' + r.status); });
+      }).catch(function(){ failed = 'Se perdió la conexión con la Vita'; });
+    });
+  }, Promise.resolve()).then(function(){
+    toast(failed ? 'No se pudo: ' + failed : (ok === 1 ? '1 capítulo' : ok + ' capítulos') + ' en camino a la Vita' + (skipped ? ' (' + skipped + ' ya estaban)' : ''));
+    b.disabled = false; loadCatDetail(m.id, true);
+    if(ok){ openDl(); refreshDownloads(); }
+  });
+};
+
+/* ---------- CBZ built in the browser ---------- */
+function safeName(s){ return s.replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 150) || 'manga'; }
+function imageExt(u){
+  if(u[0] === 0xFF && u[1] === 0xD8) return 'jpg';
+  if(u[0] === 0x89 && u[1] === 0x50) return 'png';
+  if(u[0] === 0x47 && u[1] === 0x49) return 'gif';
+  if(u[0] === 0x42 && u[1] === 0x4D) return 'bmp';
+  if(u[0] === 0x52 && u[1] === 0x49 && u[8] === 0x57 && u[9] === 0x45) return 'webp';
+  return null;
+}
+function catItem(name){
+  var li = document.createElement('li'); li.className = 'item';
+  li.innerHTML = '<span class="tag">cbz</span><span class="name"></span><span class="pct"></span><span class="state">En cola</span><div class="track"><div class="fill"></div></div>';
+  li.querySelector('.name').textContent = name; li.querySelector('.name').title = name;
+  $('cqueue').prepend(li);
+  return {
+    li: li,
+    stage: function(text){ li.className = 'item'; li.querySelector('.state').textContent = text; },
+    progress: function(p){ li.querySelector('.fill').style.width = Math.round(p * 100) + '%'; li.querySelector('.pct').textContent = Math.round(p * 100) + '%'; },
+    done: function(text){ li.className = 'item done'; li.querySelector('.state').textContent = text; li.querySelector('.pct').textContent = ''; },
+    fail: function(text){ li.className = 'item error'; li.querySelector('.state').textContent = text; li.querySelector('.pct').textContent = ''; }
+  };
+}
+function fetchPage(url, tries){
+  return fetch(url, {cache: 'no-store'}).then(function(r){
+    if(!r.ok) throw new Error(CAT_ERRORS[r.status] || ('Error ' + r.status));
+    return r.arrayBuffer();
+  }).catch(function(e){
+    if(tries > 1) return new Promise(function(res){ setTimeout(res, 1500); }).then(function(){ return fetchPage(url, tries - 1); });
+    throw e;
+  });
+}
+function buildCBZ(job, ui){
+  var zip = new JSZip(), n = 0, chs = job.chapters;
+  function chapter(ci){
+    if(ci >= chs.length) return Promise.resolve();
+    var ch = chs[ci], base = catURL(job.id) + '/chapter/' + ch.index;
+    ui.stage('Pidiendo las páginas de ' + ch.name + '…');
+    return catJSON(base + '/pages').then(function(r){
+      if(!r.pages) throw new Error(ch.name + ': el catálogo no devolvió páginas');
+      var p = 0;
+      function page(){
+        if(p >= r.pages) return chapter(ci + 1);
+        p++;
+        ui.stage(ch.name + ' · página ' + p + ' de ' + r.pages);
+        return fetchPage(base + '/page/' + p, 3).then(function(buf){
+          var ext = imageExt(new Uint8Array(buf, 0, Math.min(12, buf.byteLength)));
+          if(!ext) throw new Error(ch.name + ': la página ' + p + ' no es una imagen');
+          zip.file(pad(++n) + '.' + ext, buf, {binary: true, compression: 'STORE'});
+          ui.progress((ci + p / r.pages) / chs.length * 0.95);
+          return page();
+        }, function(e){ throw new Error(ch.name + ', página ' + p + ': ' + e.message); });
+      }
+      return page();
+    });
+  }
+  return chapter(0).then(function(){
+    ui.stage('Empaquetando ' + n + ' páginas…');
+    return zip.generateAsync({type: 'blob', compression: 'STORE', mimeType: 'application/vnd.comicbook+zip'});
+  });
+}
+function saveBlob(blob, name, ui){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  var link = document.createElement('a'); link.className = 'btn sm'; link.href = url; link.download = name; link.textContent = 'Guardar otra vez';
+  link.style.gridColumn = '1/4'; link.style.justifySelf = 'start'; link.style.marginTop = '6px';
+  ui.li.appendChild(link);
+}
+function runCatJobs(){
+  if(C.busy || !C.jobs.length) return;
+  C.busy = true;
+  var job = C.jobs.shift(), ui = job.ui;
+  loadScript(CDN.jszip).then(function(){ return buildCBZ(job, ui); }).then(function(blob){
+    var steps = [];
+    if(job.save){ saveBlob(blob, job.name, ui); steps.push('guardado'); }
+    if(!job.send) return steps;
+    ui.stage('Enviando ' + fmtBytes(blob.size) + ' a la Vita…'); ui.progress(0);
+    return upload(blob, job.name, ui).then(function(name){ steps.push('enviado a la Vita como ' + name); refreshStatus(); return steps; });
+  }).then(function(steps){
+    ui.done('Listo: ' + steps.join(' y ') + '.');
+  }).catch(function(e){ ui.fail(e && e.message ? e.message : String(e)); })
+    .then(function(){ C.busy = false; runCatJobs(); });
+}
+$('cdl').onclick = function(){
+  var m = C.detail, order = readingOrder(); if(!m || !order.length) return;
+  var save = $('csave').checked, send = $('csend').checked;
+  if(!save && !send){ toast('Elige guardar en este dispositivo, enviar a la Vita o ambos'); return; }
+  var mode = $('cgroup').value, size = Math.max(1, parseInt($('csize').value, 10) || 10);
+  store('noboru.group', mode); store('noboru.groupSize', size); store('noboru.save', save ? '1' : '0'); store('noboru.send', send ? '1' : '0');
+  var chs = order.map(function(i){ return m.chapters[i - 1]; }), groups = [];
+  if(mode === 'all') groups.push(chs);
+  else { var step = mode === 'range' ? size : 1; for(var i = 0; i < chs.length; i += step) groups.push(chs.slice(i, i + step)); }
+  groups.forEach(function(g){
+    var label = mode === 'all' ? '' : g.length === 1 ? ' - ' + g[0].name : ' - ' + g[0].name + ' a ' + g[g.length - 1].name;
+    var name = safeName(m.name + label) + '.cbz';
+    C.jobs.push({id: m.id, chapters: g, name: name, save: save, send: send, ui: catItem(name)});
+  });
+  runCatJobs();
+};
+
+/* ---------- downloads panel ---------- */
+var DL = {open: false, active: 0, timer: null, lastRecent: ''};
+function dlDocked(){ return window.matchMedia('(min-width:1280px)').matches; }
+function openDl(){ DL.open = true; syncDl(); refreshDownloads(); }
+function closeDl(){ DL.open = false; syncDl(); }
+function syncDl(){
+  $('dl').classList.toggle('open', DL.open);
+  document.body.classList.toggle('docked', DL.open && dlDocked());
+  $('dlopen').setAttribute('aria-expanded', DL.open);
+  try { localStorage.setItem('noboru.dl', DL.open ? '1' : '0'); } catch(e){}
+}
+$('dlopen').onclick = function(){ DL.open ? closeDl() : openDl(); };
+$('dlclose').onclick = closeDl;
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && DL.open && !dlDocked() && $('csheet').hidden && $('sheet').hidden && $('reader').hidden) closeDl(); });
+window.addEventListener('resize', syncDl);
+function dlItem(cls){ var li = document.createElement('li'); li.className = 'dli' + (cls ? ' ' + cls : ''); return li; }
+function textEl(tag, cls, text){ var e = document.createElement(tag); e.className = cls; e.textContent = text; e.title = text; return e; }
+function renderDownloads(d){
+  var body = $('dlbody'); body.textContent = '';
+  var running = d.active.filter(function(a){ return a.running; }), queued = d.active.filter(function(a){ return !a.running; });
+  function section(title, items, build){
+    if(!items.length) return;
+    var sec = document.createElement('div'); sec.className = 'dlsec';
+    sec.appendChild(textEl('h3', '', title));
+    var ul = document.createElement('ul'); items.forEach(function(it){ ul.appendChild(build(it)); });
+    sec.appendChild(ul); body.appendChild(sec);
+  }
+  function cancelBtn(a){
+    var x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Cancelar'; x.setAttribute('aria-label', 'Cancelar ' + a.chapter);
+    x.onclick = function(){
+      x.disabled = true;
+      fetch('/api/downloads/cancel?id=' + encodeURIComponent(a.id), {method: 'POST'}).then(function(r){ toast(r.ok ? 'Descarga cancelada' : 'Ya no estaba en la cola'); refreshDownloads(); });
+    };
+    return x;
+  }
+  section('Descargando ahora', running, function(a){
+    var li = dlItem(), imp = a.type === 'Import';
+    li.append(textEl('span', 'm', a.manga), cancelBtn(a), textEl('span', 'c', imp ? 'Añadiendo a la Biblioteca' : a.chapter));
+    var pct = a.pages ? Math.round(a.page / a.pages * 100) : 0;
+    var track = document.createElement('div'); track.className = 'track';
+    var fill = document.createElement('div'); fill.className = 'fill'; fill.style.width = (a.pages ? pct : 4) + '%'; track.appendChild(fill);
+    li.append(track, textEl('span', 'p', a.pages ? 'Página ' + a.page + ' de ' + a.pages + ' · ' + pct + '%' : 'Preparando…'));
+    if(imp) li.querySelector('.x').remove();
+    return li;
+  });
+  section('En cola (' + queued.length + ')', queued, function(a){
+    var li = dlItem(); li.append(textEl('span', 'm', a.manga), cancelBtn(a), textEl('span', 'c', a.type === 'Import' ? 'Añadir a la Biblioteca' : a.chapter));
+    if(a.type === 'Import') li.querySelector('.x').remove();
+    return li;
+  });
+  section('Terminadas', d.recent, function(r){
+    var li = dlItem(r.ok ? 'ok' : 'bad'); li.append(textEl('span', 'm', r.manga), textEl('span', 'c', (r.ok ? '✓ Lista en la Vita · ' : '✕ No se completó · ') + r.chapter));
+    return li;
+  });
+  if(!body.children.length){
+    var e = document.createElement('div'); e.className = 'dlempty';
+    e.innerHTML = 'No hay descargas ahora.<br>Elige un manga en <b>Catálogos</b>, marca los capítulos y pulsa <b>Descargar en la Vita</b>.';
+    body.appendChild(e);
+  }
+}
+function refreshDownloads(){
+  clearTimeout(DL.timer);
+  return getJSON('/api/downloads').then(function(d){
+    var n = d.active.length; DL.active = n;
+    $('dlbadge').hidden = n === 0; $('dlbadge').textContent = n;
+    var recentKey = JSON.stringify(d.recent[0] || null);
+    if(DL.lastRecent && recentKey !== DL.lastRecent && C.detail && !$('csheet').hidden) loadCatDetail(C.detail.id, true);
+    DL.lastRecent = recentKey;
+    if(DL.open) renderDownloads(d);
+  }).catch(function(){
+    if(DL.open) $('dlbody').innerHTML = '<div class="dlempty">Sin conexión con la Vita.</div>';
+  }).then(function(){
+    DL.timer = setTimeout(refreshDownloads, DL.open || DL.active ? 2000 : 6000);
+  });
+}
+try { DL.open = localStorage.getItem('noboru.dl') === '1'; } catch(e){}
+syncDl(); refreshDownloads();
+
+route();
+})();
+
+/* ---------- help panel ---------- */
+var helpReturn = null;
+function openHelp(){
+  $('helpaddr').textContent = location.origin;
+  helpReturn = document.activeElement;
+  $('helpsheet').hidden = false; document.body.style.overflow = 'hidden';
+  $('helpclose').focus();
+}
+function closeHelp(){
+  $('helpsheet').hidden = true;
+  if($('sheet').hidden && $('csheet').hidden && $('reader').hidden) document.body.style.overflow = '';
+  if(helpReturn && helpReturn.focus) helpReturn.focus();
+}
+$('helpopen').onclick = openHelp;
+$('helpclose').onclick = closeHelp;
+$('helpsheet').onclick = function(e){ if(e.target === $('helpsheet')) closeHelp(); };
+// capture phase so Esc closes only the help panel, not the sheet/reader underneath
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && !$('helpsheet').hidden){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); }
+}, true);
+</script>
+</body>
+</html>

@@ -27,6 +27,7 @@ loadlib("parserhandler")
 loadlib("settings")
 loadlib("database")
 loadlib("parser")
+loadlib("catalogstatus")
 loadlib("catalogs")
 loadlib("extra")
 loadlib("details")
@@ -39,6 +40,7 @@ loadlib("cache")
 loadlib("reader")
 loadlib("import")
 loadlib("parserchecker")
+loadlib("webserver")
 
 os = nil
 debug = nil
@@ -161,6 +163,15 @@ while coroutine.status(f) ~= "dead" do
 end
 Timer.destroy(LoadingTimer)
 
+-- Loading is finished (settings, library and saved chapters are ready, so an upload can be
+-- imported). Threads.holdNetwork inside the start functions brings the network up.
+do
+	local suc, err = pcall(Settings.autoStartServers)
+	if not suc then
+		Console.error(err)
+	end
+end
+
 if Settings.RefreshLibAtStart then
 	ParserManager.updateCounters()
 end
@@ -227,6 +238,7 @@ end
 
 local function update()
 	Debug.update()
+	WebServer.update()
 	if fade == 0 then
 		Panel.update()
 		Threads.update()

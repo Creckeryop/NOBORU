@@ -83,6 +83,42 @@ Language = {
 			SilentDownloads = "Не показывать уведомления связанные с загрузкой",
 			Network = "Интернет",
 			UseProxy = "Использовать прокси",
+			WebServer = "Веб-сервер",
+			Servers = "Серверы",
+			WebServerPort = "Порт веб-сервера",
+			AutoStartWebServer = "Запускать веб-сервер при старте",
+			ServerStatus = "Состояние серверов",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Соединения",
+			ServerUploading = "Загрузка",
+			ServerLastImport = "Последний импорт",
+			PortInvalid = "Порт должен быть от 1024 до 65535",
+			ServerOff = "Выкл",
 			ProxyIP = "IP адрес прокси",
 			ProxyPort = "Порт",
 			UseProxyAuth = "Аунтентификация прокси",
@@ -101,6 +137,11 @@ Language = {
 			LoadSummary = "Загружать краткое описание манги",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "Настройки связанные с отслеживанием манги",
 			Catalogs = "Язык, NSFW контент",
 			Reader = "Направление чтения, ориентация, масштаб",
@@ -186,6 +227,7 @@ Language = {
 			EXPAND = "Раскрыть"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "Добавлено в библиотеку",
 			REMOVED_FROM_LIBRARY = "Удалено из библиотеки",
 			SEARCHING = 'Поиск "%s"',
@@ -201,6 +243,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Доступно новое обновление",
 			NO_SPACE_LEFT = "Недостаточно места",
 			REFRESH_COMPLETED = "Обновление выполнено!",
+			CATALOG_OFFLINE = "Каталог недоступен, он может не работать",
 			IMPORT_COMPLETED = "Импорт завершен!",
 			SETTINGS_RESET = "Настройки были сброшены",
 			BAD_IMAGE_FOUND = "Обнаружено недопустимое изображение!",
@@ -315,6 +358,42 @@ Language = {
 			SilentDownloads = "Don't show downloads notifications",
 			Network = "Network",
 			UseProxy = "Use proxy",
+			WebServer = "Web server",
+			Servers = "Servers",
+			WebServerPort = "Web server port",
+			AutoStartWebServer = "Start web server at launch",
+			ServerStatus = "Server status",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connections",
+			ServerUploading = "Uploading",
+			ServerLastImport = "Last import",
+			PortInvalid = "Port must be between 1024 and 65535",
+			ServerOff = "Off",
 			ProxyIP = "IP address",
 			ProxyPort = "Port",
 			UseProxyAuth = "Use proxy authentication",
@@ -333,6 +412,11 @@ Language = {
 			LoadSummary = "Show summary of a manga",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "Settings related to manga tracking",
 			Catalogs = "Language, NSFW content",
 			Reader = "Read direction, orientation, zoom",
@@ -418,6 +502,7 @@ Language = {
 			EXPAND = "Read more"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "Added to library",
 			REMOVED_FROM_LIBRARY = "Removed from library",
 			SEARCHING = 'Searching "%s"',
@@ -433,6 +518,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "New update available",
 			NO_SPACE_LEFT = "No space left",
 			REFRESH_COMPLETED = "Refresh completed!",
+			CATALOG_OFFLINE = "Catalog seems offline, it may not load",
 			IMPORT_COMPLETED = "Import completed!",
 			SETTINGS_RESET = "Settings have been reset",
 			BAD_IMAGE_FOUND = "Bad Image found!",
@@ -547,6 +633,42 @@ Language = {
 			SilentDownloads = "İndirme Bildirimleri Gösterme",
 			Network = "Ağ",
 			UseProxy = "Proxy Kullan",
+			WebServer = "Web sunucusu",
+			Servers = "Servers",
+			WebServerPort = "Web server port",
+			AutoStartWebServer = "Start web server at launch",
+			ServerStatus = "Server status",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connections",
+			ServerUploading = "Uploading",
+			ServerLastImport = "Last import",
+			PortInvalid = "Port must be between 1024 and 65535",
+			ServerOff = "Off",
 			ProxyIP = "IP Adresi",
 			ProxyPort = "Port",
 			UseProxyAuth = "Proxy Doğrulamayı Kullan",
@@ -565,10 +687,15 @@ Language = {
 			LoadSummary = "Manga Özetini Göster", 
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "Manga Takibi İle İlgili Ayarlar.", 
 			Catalogs = "Dil, Uygunsuz İçerik", 
 			Reader = "Okuyucu Yönü, Yön Değiştirme, Yakınlaştırma", 
-			Network = "Bağlantı Zaman Aşımı, Proxy", 
+			Network = "Bağlantı Zaman Aşımı, Proxy",
 			Data = "Kayıtlar, Bellek, Seçenekler", 
 			AdvancedChaptersDeletion = "Oku, Sil",
 			DonatorsList = "Bu Projeyi Destekleyen İnsanların Bir Listesi",
@@ -650,6 +777,7 @@ Language = {
 			EXPAND = "Daha Fazla"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "Kütüphaneye Eklendi",
 			REMOVED_FROM_LIBRARY = "Kütüphaneden Silindi",
 			SEARCHING = '"%s" Aranıyor',
@@ -665,6 +793,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Yeni Güncelleme Mevcut",
 			NO_SPACE_LEFT = "Hafıza Yetersiz",
 			REFRESH_COMPLETED = "Yenileme Tamamlandı",
+			CATALOG_OFFLINE = "Catalog seems offline, it may not load",
 			IMPORT_COMPLETED = "İçe Aktarma Tamamlandı",
 			SETTINGS_RESET = "Seçenekler Sıfırlandı",
 			BAD_IMAGE_FOUND = "Kötü Görüntü bulundu!",
@@ -779,6 +908,42 @@ Language = {
 			SilentDownloads = "Không hiển thị thông báo tải xuống",
 			Network = "Mạng",
 			UseProxy = "Dùng proxy",
+			WebServer = "Máy chủ web",
+			Servers = "Servers",
+			WebServerPort = "Web server port",
+			AutoStartWebServer = "Start web server at launch",
+			ServerStatus = "Server status",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connections",
+			ServerUploading = "Uploading",
+			ServerLastImport = "Last import",
+			PortInvalid = "Port must be between 1024 and 65535",
+			ServerOff = "Off",
 			ProxyIP = "Địa chỉ IP",
 			ProxyPort = "Cổng",
 			UseProxyAuth = "Xác thực proxy",
@@ -797,6 +962,11 @@ Language = {
 			LoadSummary = "Hiện tóm tắt truyện",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "Cài đặt về tủ truyện",
 			Catalogs = "Ngôn ngữ và nội dung người lớn",
 			Reader = "Thiết lập về trình đọc truyện",
@@ -882,6 +1052,7 @@ Language = {
 			EXPAND = "Đọc thêm"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "Đã thêm vào thư viện",
 			REMOVED_FROM_LIBRARY = "Đã xóa khỏi thư viện",
 			SEARCHING = 'Đang tìm "%s"',
@@ -897,6 +1068,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Có bản cập nhật mới!",
 			NO_SPACE_LEFT = "Không đủ dung lượng lưu trữ!",
 			REFRESH_COMPLETED = "Làm mới hoàn tất!",
+			CATALOG_OFFLINE = "Catalog seems offline, it may not load",
 			IMPORT_COMPLETED = "Nhập khẩu hoàn tất!",
 			SETTINGS_RESET = "Đã đặt lại các cài đặt!",
 			BAD_IMAGE_FOUND = "Đã tìm thấy hình ảnh xấu!",
@@ -1011,6 +1183,42 @@ Language = {
 			SilentDownloads = "No mostrar notificaciones de descargas:",
 			Network = "Red",
 			UseProxy = "Usar Proxy:",
+			WebServer = "Servidor web",
+			Servers = "Servidores",
+			WebServerPort = "Puerto del servidor web",
+			AutoStartWebServer = "Iniciar servidor web al arrancar",
+			ServerStatus = "Estado de los servidores",
+			ServersHelp = "¿Cómo se usa?",
+			ServersHelpText = [[
+CÓMO USAR NOBORU DESDE TU PC O CELULAR
+
+Con el servidor web puedes ver tu Biblioteca, explorar los catálogos
+y descargar capítulos en la Vita, y subir cómics y PDF.
+
+1. Conecta la Vita y el PC o celular a la misma red Wi-Fi.
+2. Enciende "Servidor web" en esta misma pantalla.
+3. En el navegador escribe esta dirección:
+   %s
+4. Deja Noboru abierta y la Vita sin entrar en reposo mientras la usas.
+   Consejo: desactiva el reposo automático en los ajustes de la Vita.
+5. Cuando termines, apaga el servidor o cierra Noboru.
+
+PROBLEMAS FRECUENTES
+- La página no carga: revisa que estén en la misma Wi-Fi, que Noboru
+  siga abierta, que la Vita no esté en reposo y que la dirección
+  esté bien escrita (con http:// y el número del final).
+- La dirección cambió: el router le dio otra IP a la Vita. Para que no
+  cambie, resérvala en el router (opción "DHCP estático" o "reserva de IP").
+- Inicio automático: si lo activas, el servidor se enciende solo cada
+  vez que abres Noboru.
+
+Arriba/Abajo: desplazarse     O: cerrar
+]],
+			ServerConnections = "Conexiones",
+			ServerUploading = "Subiendo",
+			ServerLastImport = "Última importación",
+			PortInvalid = "El puerto debe estar entre 1024 y 65535",
+			ServerOff = "Apagado",
 			ProxyIP = "Dirección IP:",
 			ProxyPort = "Puerto:",
 			UseProxyAuth = "Usar autenticación proxy:",
@@ -1029,6 +1237,11 @@ Language = {
 			LoadSummary = "Mostrar resumen del manga",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Usa Noboru desde tu PC o celular por Wi-Fi",
+			ServersHelp = "Guía rápida para usar Noboru desde tu PC o celular",
+			WebServer = "Abre Noboru desde el navegador de tu PC o celular",
+			WebServerPort = "Cámbialo solo si la dirección no funciona",
+			AutoStartWebServer = "Encender el servidor web solo al abrir Noboru",
 			Library = "Configuración relacionada con los mangas en seguimiento",
 			Catalogs = "Lenguaje, Contenido NSFW", 
 			Reader = "Dirección de lectura, orientacion, zoom",
@@ -1114,6 +1327,7 @@ Language = {
 			EXPAND = "Leer mas"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Abre esta dirección en tu PC o celular (misma Wi-Fi):",
 			ADDED_TO_LIBRARY = "Añadir a la librería",
 			REMOVED_FROM_LIBRARY = "Eliminar de la librería",
 			SEARCHING = 'Buscando "%s"',
@@ -1129,6 +1343,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Nueva actualización disponible",
 			NO_SPACE_LEFT = "No hay espacio",
 			REFRESH_COMPLETED = "Refresco completado!",
+			CATALOG_OFFLINE = "El catálogo parece sin conexión, puede no cargar",
 			IMPORT_COMPLETED = "Importación completado!",
 			SETTINGS_RESET = "Los ajustes han sido resteados",
 			BAD_IMAGE_FOUND = "Se encontró una imagen incorrecta!",
@@ -1243,6 +1458,42 @@ Language = {
 			SilentDownloads = "Non mostrare le notifiche di download",
 			Network = "Rete",
 			UseProxy = "Utilizza proxy",
+			WebServer = "Server web",
+			Servers = "Server",
+			WebServerPort = "Porta del server web",
+			AutoStartWebServer = "Avvia il server web all'avvio",
+			ServerStatus = "Stato dei server",
+			ServersHelp = "Come si usa?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connessioni",
+			ServerUploading = "Caricamento",
+			ServerLastImport = "Ultima importazione",
+			PortInvalid = "La porta deve essere tra 1024 e 65535",
+			ServerOff = "Spento",
 			ProxyIP = "Indirizzo IP",
 			ProxyPort = "Porta",
 			UseProxyAuth = "Utilizza autenticazione proxy",
@@ -1261,6 +1512,11 @@ Language = {
 			LoadSummary = "Mostra il riepilogo di un manga",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Usa Noboru da PC o telefono tramite Wi-Fi",
+			ServersHelp = "Guida rapida per usare Noboru da PC o telefono",
+			WebServer = "Apri Noboru dal browser del PC o del telefono",
+			WebServerPort = "Cambiala solo se l'indirizzo non funziona",
+			AutoStartWebServer = "Avvia il server web all'apertura di Noboru",
 			Library = "Impostazioni relative al tracciamento dei manga",
 			Catalogs = "Linguaggio, contenuto NSFW",
 			Reader = "Direzione di lettura, orientamento, zoom",
@@ -1346,6 +1602,7 @@ Language = {
 			EXPAND = "Continua a leggere"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Apri questo indirizzo sul PC o sul telefono (stesso Wi-Fi):",
 			ADDED_TO_LIBRARY = "Aggiunto alla libreria",
 			REMOVED_FROM_LIBRARY = "Rimosso dalla libreria",
 			SEARCHING = 'Ricerca in corso "%s"',
@@ -1361,6 +1618,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Nuovo aggiornamento disponibile",
 			NO_SPACE_LEFT = "Non è rimasto spazio",
 			REFRESH_COMPLETED = "Aggiornamento completato!",
+			CATALOG_OFFLINE = "Il catalogo sembra offline, potrebbe non caricarsi",
 			IMPORT_COMPLETED = "Importazione completato!",
 			SETTINGS_RESET = "Le impostazioni sono state ripristinate",
 			BAD_IMAGE_FOUND = "È stata trovata una cattiva immagine!",
@@ -1475,6 +1733,42 @@ Language = {
 			SilentDownloads = "Pas de notifications de Téléchargement",
 			Network = "Réseau",
 			UseProxy = "Utiliser un proxy",
+			WebServer = "Serveur web",
+			Servers = "Serveurs",
+			WebServerPort = "Port du serveur web",
+			AutoStartWebServer = "Démarrer le serveur web au lancement",
+			ServerStatus = "État des serveurs",
+			ServersHelp = "Comment l'utiliser ?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connexions",
+			ServerUploading = "Envoi",
+			ServerLastImport = "Dernière importation",
+			PortInvalid = "Le port doit être entre 1024 et 65535",
+			ServerOff = "Arrêté",
 			ProxyIP = "Adresse IP",
 			ProxyPort = "Port",
 			UseProxyAuth = "Utiliser l'authentification Proxy",
@@ -1493,6 +1787,11 @@ Language = {
 			LoadSummary = "Afficher un résumé du manga", 
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Utilisez Noboru depuis un PC ou un téléphone en Wi-Fi",
+			ServersHelp = "Guide rapide pour utiliser Noboru depuis un PC ou un téléphone",
+			WebServer = "Ouvrez Noboru dans le navigateur de votre PC ou téléphone",
+			WebServerPort = "À changer seulement si l'adresse ne marche pas",
+			AutoStartWebServer = "Démarrer le serveur web à l'ouverture de Noboru",
 			Library = "Paramètres de suivi des mangas",
 			Catalogs = "Langage, contenu NSFW",
 			Reader = "Sens de lecture, orientation, zoom",
@@ -1578,6 +1877,7 @@ Language = {
 			EXPAND = "Lire plus"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Ouvrez cette adresse sur votre PC ou téléphone (même Wi-Fi) :",
 			ADDED_TO_LIBRARY = "Ajouté à la librairie",
 			REMOVED_FROM_LIBRARY = "Retiré de la librairie",
 			SEARCHING = 'En train de rechercher "%s"',
@@ -1593,6 +1893,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Nouvelle mise à jour disponible",
 			NO_SPACE_LEFT = "Plus d'espace disponible",
 			REFRESH_COMPLETED = "Mise à jour complète!",
+			CATALOG_OFFLINE = "Le catalogue semble hors ligne, il peut ne pas charger",
 			IMPORT_COMPLETED = "Importation complète!",
 			SETTINGS_RESET = "Les paramètres vont être restauré",
 			BAD_IMAGE_FOUND = "Mauvaise image trouvée!",
@@ -1707,6 +2008,42 @@ Language = {
 			SilentDownloads = "Não exibir notificações de downloads",
 			Network = "Rede",
 			UseProxy = "Usar proxy",
+			WebServer = "Servidor web",
+			Servers = "Servidores",
+			WebServerPort = "Porta do servidor web",
+			AutoStartWebServer = "Iniciar servidor web ao abrir",
+			ServerStatus = "Estado dos servidores",
+			ServersHelp = "Como usar?",
+			ServersHelpText = [[
+COMO USAR O NOBORU NO PC OU CELULAR
+
+Com o servidor web você pode ver sua Biblioteca, explorar os catálogos
+e baixar capítulos no Vita, e enviar quadrinhos e PDFs.
+
+1. Conecte o Vita e o PC ou celular à mesma rede Wi-Fi.
+2. Ligue "Servidor web" nesta mesma tela.
+3. No navegador, digite este endereço:
+   %s
+4. Deixe o Noboru aberto e o Vita sem entrar em repouso enquanto usa.
+   Dica: desative o repouso automático nas configurações do Vita.
+5. Quando terminar, desligue o servidor ou feche o Noboru.
+
+PROBLEMAS COMUNS
+- A página não carrega: confira se estão na mesma Wi-Fi, se o Noboru
+  continua aberto, se o Vita não está em repouso e se o endereço
+  está certo (com http:// e o número do final).
+- O endereço mudou: o roteador deu outro IP ao Vita. Para não mudar,
+  reserve-o no roteador ("DHCP estático" ou "reserva de IP").
+- Início automático: se ativado, o servidor liga sozinho sempre que
+  você abre o Noboru.
+
+Cima/Baixo: rolar     O: fechar
+]],
+			ServerConnections = "Conexões",
+			ServerUploading = "Enviando",
+			ServerLastImport = "Última importação",
+			PortInvalid = "A porta deve estar entre 1024 e 65535",
+			ServerOff = "Desligado",
 			ProxyIP = "Endereço IP",
 			ProxyPort = "Porta",
 			UseProxyAuth = "Usar autenticação de proxy",
@@ -1725,6 +2062,11 @@ Language = {
 			LoadSummary = "Mostrar sumário do mangá",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use o Noboru pelo PC ou celular via Wi-Fi",
+			ServersHelp = "Guia rápido para usar o Noboru pelo PC ou celular",
+			WebServer = "Abra o Noboru no navegador do PC ou celular",
+			WebServerPort = "Altere só se o endereço não funcionar",
+			AutoStartWebServer = "Ligar o servidor web sozinho ao abrir o Noboru",
 			Library = "Configurações relacionadas ao rastreamento de mangás",
 			Catalogs = "Idioma, conteúdo NSFW",
 			Reader = "Direção de leitura, orientação, zoom",
@@ -1810,6 +2152,7 @@ Language = {
 			EXPAND = "Ler mais"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Abra este endereço no PC ou celular (mesmo Wi-Fi):",
 			ADDED_TO_LIBRARY = "Adicionado a biblioteca",
 			REMOVED_FROM_LIBRARY = "Removido da biblioteca",
 			SEARCHING = 'Pesquisando "%s"',
@@ -1825,6 +2168,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Nova atualização disponível",
 			NO_SPACE_LEFT = "Sem espaço",
 			REFRESH_COMPLETED = "Atualização completada!",
+			CATALOG_OFFLINE = "O catálogo parece offline, pode não carregar",
 			IMPORT_COMPLETED = "Importação completa!",
 			SETTINGS_RESET = "Configurações foram resetadas",
 			BAD_IMAGE_FOUND = "Imagem ruim encontrada!",
@@ -1941,6 +2285,42 @@ Language = {
 			SilentDownloads = "不显示下载通知",
 			Network = "网络",
 			UseProxy = "使用代理",
+			WebServer = "网页服务器",
+			Servers = "服务器",
+			WebServerPort = "网页服务器端口",
+			AutoStartWebServer = "启动时开启网页服务器",
+			ServerStatus = "服务器状态",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "连接数",
+			ServerUploading = "正在上传",
+			ServerLastImport = "最近导入",
+			PortInvalid = "端口必须在 1024 到 65535 之间",
+			ServerOff = "关闭",
 			ProxyIP = "IP 地址",
 			ProxyPort = "端口",
 			UseProxyAuth = "使用代理认证",
@@ -1959,6 +2339,11 @@ Language = {
 			LoadSummary = "显示漫画摘要",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "书架排序, 漫画追踪相关的设置",
 			Catalogs = "语言, NSFW 内容",
 			Reader = "屏幕方向, 阅读方向, 页面缩放",
@@ -2044,6 +2429,7 @@ Language = {
 			EXPAND = "阅读更多"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "已添加到书架",
 			REMOVED_FROM_LIBRARY = "从书架中已删除",
 			SEARCHING = '正在搜索 "%s"',
@@ -2059,6 +2445,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "发现新版本",
 			NO_SPACE_LEFT = "没有剩余空间",
 			REFRESH_COMPLETED = "刷新完成!",
+			CATALOG_OFFLINE = "目录似乎离线，可能无法加载",
 			IMPORT_COMPLETED = "导入完成!",
 			SETTINGS_RESET = "设置已重置",
 			BAD_IMAGE_FOUND = "导入图像错误!",
@@ -2173,6 +2560,42 @@ Language = {
 			SilentDownloads = "不顯示下載通知",
 			Network = "網絡",
 			UseProxy = "使用代理",
+			WebServer = "網頁伺服器",
+			Servers = "伺服器",
+			WebServerPort = "網頁伺服器連接埠",
+			AutoStartWebServer = "啟動時開啟網頁伺服器",
+			ServerStatus = "伺服器狀態",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "連線數",
+			ServerUploading = "正在上傳",
+			ServerLastImport = "最近匯入",
+			PortInvalid = "連接埠必須在 1024 到 65535 之間",
+			ServerOff = "關閉",
 			ProxyIP = "IP 地址",
 			ProxyPort = "端口",
 			UseProxyAuth = "使用代理認證",
@@ -2191,6 +2614,11 @@ Language = {
 			LoadSummary = "顯示漫畫摘要",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "書架排序, 漫畫追蹤相關的設置",
 			Catalogs = "語言, NSFW 內容",
 			Reader = "屏幕方向, 閱讀方向, 頁面縮放",
@@ -2276,6 +2704,7 @@ Language = {
 			EXPAND = "閱讀更多"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "已添加到書架",
 			REMOVED_FROM_LIBRARY = "從書架中已刪除",
 			SEARCHING = '正在搜索 "%s"',
@@ -2291,6 +2720,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "發現新版本",
 			NO_SPACE_LEFT = "沒有剩余空間",
 			REFRESH_COMPLETED = "刷新完成!",
+			CATALOG_OFFLINE = "目錄似乎離線，可能無法載入",
 			IMPORT_COMPLETED = "導入完成!",
 			SETTINGS_RESET = "設置已重置",
 			BAD_IMAGE_FOUND = "導入圖像錯誤!",
@@ -2405,6 +2835,42 @@ Language = {
 			SilentDownloads = "Nu arăta notificări despre descărcări",
 			Network = "Rețea",
 			UseProxy = "Folosește proxy",
+			WebServer = "Server web",
+			Servers = "Servers",
+			WebServerPort = "Web server port",
+			AutoStartWebServer = "Start web server at launch",
+			ServerStatus = "Server status",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connections",
+			ServerUploading = "Uploading",
+			ServerLastImport = "Last import",
+			PortInvalid = "Port must be between 1024 and 65535",
+			ServerOff = "Off",
 			ProxyIP = "Adresă IP",
 			ProxyPort = "Port",
 			UseProxyAuth = "Folosește autentificarea pentru proxy",
@@ -2423,6 +2889,11 @@ Language = {
 			LoadSummary = "Arată sumarul pentru manga/comic",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "Setări legate de urmărirea manga",
 			Catalogs = "Limbă, conținut NSFW",
 			Reader = "Direcție citire, orientare, redimensionare",
@@ -2508,6 +2979,7 @@ Language = {
 			EXPAND = "Citește mai multe"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "Adăugat la bibliotecă",
 			REMOVED_FROM_LIBRARY = "Șters din bibliotecă",
 			SEARCHING = 'Se caută "%s"',
@@ -2523,6 +2995,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Actualizare nouă disponibilă",
 			NO_SPACE_LEFT = "Spațiu insuficient",
 			REFRESH_COMPLETED = "Reîmprospătare finalizată!",
+			CATALOG_OFFLINE = "Catalog seems offline, it may not load",
 			IMPORT_COMPLETED = "Import terminat!",
 			SETTINGS_RESET = "Setările au fost resetate",
 			BAD_IMAGE_FOUND = "Imagine invalidă găsită!",
@@ -2637,6 +3110,42 @@ Language = {
 			SilentDownloads = "Nie pokazuj powiadomień o stanie pobierania",
 			Network = "Sieć",
 			UseProxy = "Użyj proxy",
+			WebServer = "Serwer WWW",
+			Servers = "Servers",
+			WebServerPort = "Web server port",
+			AutoStartWebServer = "Start web server at launch",
+			ServerStatus = "Server status",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Connections",
+			ServerUploading = "Uploading",
+			ServerLastImport = "Last import",
+			PortInvalid = "Port must be between 1024 and 65535",
+			ServerOff = "Off",
 			ProxyIP = "Adres IP",
 			ProxyPort = "Port",
 			UseProxyAuth = "Użyj uwierzytelnienia proxy",
@@ -2655,6 +3164,11 @@ Language = {
 			LoadSummary = "Pokaż podsumowanie mangi",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "Ustawienia śledzenia mangi",
 			Catalogs = "Język, zawartość NSFW",
 			Reader = "Kierunek czytania, orientacja ekranu, przybliżenie",
@@ -2740,6 +3254,7 @@ Language = {
 			EXPAND = "Przeczytaj więcej"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "Dodano do biblioteki",
 			REMOVED_FROM_LIBRARY = "Usunięto z biblioteki",
 			SEARCHING = 'Wyszukiwanie "%s"',
@@ -2755,6 +3270,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Dostępna aktualizacja",
 			NO_SPACE_LEFT = "Brak dostępnej pamięci",
 			REFRESH_COMPLETED = "Odświeżenie zakończone!",
+			CATALOG_OFFLINE = "Catalog seems offline, it may not load",
 			IMPORT_COMPLETED = "Import zakończone!",
 			SETTINGS_RESET = "Ustawienia zostały zresetowane",
 			BAD_IMAGE_FOUND = "Znaleziono nieprawidłowy obraz!",
@@ -2869,6 +3385,42 @@ Language = {
 			SilentDownloads = "Zeige die Download-Benachrichtigungen nicht an",
 			Network = "Netzwerk",
 			UseProxy = "Proxy Benuzen",
+			WebServer = "Webserver",
+			Servers = "Server",
+			WebServerPort = "Webserver-Port",
+			AutoStartWebServer = "Webserver beim Start starten",
+			ServerStatus = "Serverstatus",
+			ServersHelp = "Wie benutze ich das?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "Verbindungen",
+			ServerUploading = "Hochladen",
+			ServerLastImport = "Letzter Import",
+			PortInvalid = "Port muss zwischen 1024 und 65535 liegen",
+			ServerOff = "Aus",
 			ProxyIP = "IP Adresse",
 			ProxyPort = "Port",
 			UseProxyAuth = "Benutze proxy Authentifizierung",
@@ -2887,6 +3439,11 @@ Language = {
 			LoadSummary = "Zeige die Zusammenfassung der Manga",
 		},
 		SETTINGS_DESCRIPTION = {
+			Servers = "Noboru per WLAN vom PC oder Handy nutzen",
+			ServersHelp = "Kurzanleitung: Noboru vom PC oder Handy aus nutzen",
+			WebServer = "Noboru im Browser auf PC oder Handy öffnen",
+			WebServerPort = "Nur ändern, wenn die Adresse nicht funktioniert",
+			AutoStartWebServer = "Webserver beim Start von Noboru einschalten",
 			Library = "Einstellungen für das Follgen der Manga",
 			Catalogs = "Sprache, NSFW Inhalt",
 			Reader = "Leserichtung, Orientierung und Zoom",
@@ -2972,6 +3529,7 @@ Language = {
 			EXPAND = "Mehr Anzeigen"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Öffne diese Adresse am PC oder Handy (gleiches WLAN):",
 			ADDED_TO_LIBRARY = "Zu Bibliothek Hinzugefügt",
 			REMOVED_FROM_LIBRARY = "Von Bibliothek Entfernt",
 			SEARCHING = 'Suche nach "%s"',
@@ -2987,6 +3545,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "Neue Aktualisierung Verfügbar",
 			NO_SPACE_LEFT = "Der Speicher ist Voll!",
 			REFRESH_COMPLETED = "Die Seite wurde Aktualisiert!",
+			CATALOG_OFFLINE = "Katalog scheint offline, lädt evtl. nicht",
 			IMPORT_COMPLETED = "Import wurde Abgeschlossen!",
 			SETTINGS_RESET = "Einstellungen wurden Zurückgesetzt",
 			BAD_IMAGE_FOUND = "Es wurde eine Fehlerhafte Bilddatei gefunden!",
@@ -3101,6 +3660,42 @@ Language = {
 			SilentDownloads = "ダウンロード通知を表示しない",
 			Network = "ネットワーク",
 			UseProxy = "プロキシを使用",
+			WebServer = "Webサーバー",
+			Servers = "サーバー",
+			WebServerPort = "Webサーバーのポート",
+			AutoStartWebServer = "起動時にWebサーバーを開始",
+			ServerStatus = "サーバーの状態",
+			ServersHelp = "How do I use this?",
+			ServersHelpText = [[
+HOW TO USE NOBORU FROM YOUR PC OR PHONE
+
+With the web server you can see your Library, browse the catalogs
+and download chapters to the Vita, and upload comics and PDFs.
+
+1. Connect the Vita and your PC or phone to the same Wi-Fi network.
+2. Turn on "Web server" on this screen.
+3. Type this address in the browser:
+   %s
+4. Keep Noboru open and don't let the Vita go to sleep while you use it.
+   Tip: turn off auto sleep in the Vita settings.
+5. When you are done, turn the server off or close Noboru.
+
+COMMON PROBLEMS
+- The page doesn't load: check that both are on the same Wi-Fi, that
+  Noboru is still open, that the Vita isn't asleep and that the address
+  is typed right (with http:// and the number at the end).
+- The address changed: the router gave the Vita a new IP. To keep it,
+  reserve it in your router ("static DHCP" or "IP reservation").
+- Auto start: when it is on, the server starts every time you open
+  Noboru.
+
+Up/Down: scroll     O: close
+]],
+			ServerConnections = "接続数",
+			ServerUploading = "アップロード中",
+			ServerLastImport = "最後のインポート",
+			PortInvalid = "ポートは1024から65535の間にしてください",
+			ServerOff = "オフ",
 			ProxyIP = "IPアドレス",
 			ProxyPort = "ポート",
 			UseProxyAuth = "プロキシ認証を使用",
@@ -3119,6 +3714,11 @@ Language = {
 			LoadSummary = "漫画の概要を表示する",
 		},
 	SETTINGS_DESCRIPTION = {
+			Servers = "Use Noboru from your PC or phone over Wi-Fi",
+			ServersHelp = "Quick guide to using Noboru from your PC or phone",
+			WebServer = "Open Noboru in your PC or phone browser",
+			WebServerPort = "Change it only if the address doesn't work",
+			AutoStartWebServer = "Turn the web server on automatically when Noboru opens",
 			Library = "マンガ追跡の設定",
 			Catalogs = "言語、NSFWコンテンツ",
 			Reader = "方向、向き、ズームの設定",
@@ -3204,6 +3804,7 @@ Language = {
 			EXPAND = "続きを読む"
 		},
 		NOTIFICATIONS = {
+			WEB_SERVER_OPEN = "Open this address on your PC or phone (same Wi-Fi):",
 			ADDED_TO_LIBRARY = "ライブラリーに追加",
 			REMOVED_FROM_LIBRARY = "ライブラリーから削除",
 			SEARCHING = '"％sを検索"',
@@ -3219,6 +3820,7 @@ Language = {
 			NEW_UPDATE_AVAILABLE = "新しいアップデートが利用可能です！",
 			NO_SPACE_LEFT = "スペースが残っていません",
 			REFRESH_COMPLETED = "更新が完了しました！",
+			CATALOG_OFFLINE = "Catalog seems offline, it may not load",
 			IMPORT_COMPLETED = "インポートが完了しました！",
 			SETTINGS_RESET = "設定がリセットされました",
 			BAD_IMAGE_FOUND = "悪い画像が見つかりました！",

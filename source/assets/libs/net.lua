@@ -32,9 +32,30 @@ end
 
 local is_net_inited = false
 
+local netHolders = {}
+
+---Returns true if some feature keeps the network alive
+function Threads.isNetworkHeld()
+	return next(netHolders) ~= nil
+end
+
+---Keeps (or releases) the network alive for `key`, so Threads won't terminate it
+---
+function Threads.holdNetwork(key, on)
+	if on then
+		netHolders[key] = true
+		if not is_net_inited then
+			pcall(Network.init)
+			is_net_inited = true
+		end
+	else
+		netHolders[key] = nil
+	end
+end
+
 ---Updates threads tasks
 function Threads.update()
-	if is_net_inited and not currentTask and #orderList == 0 then
+	if is_net_inited and not currentTask and #orderList == 0 and not Threads.isNetworkHeld() then
 		Network.term()
 		is_net_inited = false
 	end
@@ -63,7 +84,7 @@ function Threads.update()
 		currentTask.Final = true
 		if currentTask.Type == "StringRequest" then
 			if currentTask.Link then
-				Network.requestStringAsync(currentTask.Link, USERAGENT, currentTask.HttpMethod, currentTask.PostData, currentTask.ContentType, currentTask.Cookie, currentTask.Header1, currentTask.Header2, currentTask.Header3, currentTask.Header4, currentTask.Proxy, currentTask.ProxyAuth)
+				Network.requestStringAsync(currentTask.Link, UserAgentFor(currentTask), currentTask.HttpMethod, currentTask.PostData, currentTask.ContentType, currentTask.Cookie, currentTask.Header1, currentTask.Header2, currentTask.Header3, currentTask.Header4, currentTask.Proxy, currentTask.ProxyAuth)
 			else
 				Console.error("No Link given or internet connection problem")
 				uniques[currentTask.UniqueKey] = nil
@@ -75,7 +96,7 @@ function Threads.update()
 			end
 			if currentTask.Link then
 				if currentTask.Path then
-					Network.downloadFileAsync(currentTask.Link, currentTask.Path, USERAGENT, currentTask.HttpMethod, currentTask.PostData, currentTask.ContentType, currentTask.Cookie, currentTask.Header1, currentTask.Header2, currentTask.Header3, currentTask.Header4, currentTask.Proxy, currentTask.ProxyAuth)
+					Network.downloadFileAsync(currentTask.Link, currentTask.Path, UserAgentFor(currentTask), currentTask.HttpMethod, currentTask.PostData, currentTask.ContentType, currentTask.Cookie, currentTask.Header1, currentTask.Header2, currentTask.Header3, currentTask.Header4, currentTask.Proxy, currentTask.ProxyAuth)
 					if currentTask.Type == "ImageDownload" then
 						currentTask.Type = "Image"
 						currentTask.Final = false
@@ -395,7 +416,11 @@ function Threads.netActionUnSafe(foo)
 	if not is_net_inited then
 		Network.init()
 		local result = foo()
-		Network.term()
+		if Threads.isNetworkHeld() then
+			is_net_inited = true
+		else
+			Network.term()
+		end
 		return result
 	else
 		return foo()
@@ -426,6 +451,33 @@ end
 ---@param t table of parameters
 ---@param foo function
 ---Adds task to order with given `t` parameters
+-- Some sites (e.g. the MangaDex API and its covers) reject clients that claim to be a browser.
+-- Catalogs register their own user agent per domain; it also applies to covers and downloads
+-- of that domain, which don't go through the parser. A task can still set UserAgent itself.
+local hostUserAgents = {}
+
+---@param domain string e.g. "mangadex.org" (matches the domain and its subdomains)
+---@param userAgent string
+function RegisterHostUserAgent(domain, userAgent)
+	hostUserAgents[domain:lower()] = userAgent
+end
+
+function UserAgentFor(task)
+	if task.UserAgent and task.UserAgent ~= "" then
+		return task.UserAgent
+	end
+	local host = type(task.Link) == "string" and task.Link:match("^%a+://([^/:?#]+)")
+	if host then
+		host = host:lower()
+		for domain, ua in pairs(hostUserAgents) do
+			if host == domain or host:find("." .. domain, 1, true) == #host - #domain then
+				return ua
+			end
+		end
+	end
+	return USERAGENT
+end
+
 local function taskete(uniqueKey, t, foo)
 	if uniqueKey and uniques[uniqueKey] and taskcheck(t) or not uniqueKey then
 		return false
@@ -454,6 +506,7 @@ local function taskete(uniqueKey, t, foo)
 		PostData = t.PostData or "",
 		ContentType = t.ContentType or XWWW,
 		Cookie = t.Cookie or "",
+		UserAgent = t.UserAgent,
 		UniqueKey = uniqueKey
 	}
 	if type(newTask.Link) == "table" then
@@ -467,6 +520,7 @@ local function taskete(uniqueKey, t, foo)
 		newTask.PostData = t.PostData or newTask.PostData or ""
 		newTask.ContentType = t.ContentType or newTask.ContentType or XWWW
 		newTask.Cookie = t.Cookie or newTask.Cookie or ""
+		newTask.UserAgent = t.UserAgent or newTask.UserAgent
 	end
 	if type(newTask.Link) == "string" then
 		newTask.Link = newTask.Link:match("^(.-)%s*$") or ""
@@ -510,8 +564,10 @@ function Threads.terminate()
 		while currentTask do
 			Threads.update()
 		end
-		Network.term()
-		is_net_inited = false
+		if not Threads.isNetworkHeld() then
+			Network.term()
+			is_net_inited = false
+		end
 	end
 end
 
@@ -572,4 +628,4 @@ function Threads.getNonSkipTasksNum()
 	end
 	return c + (currentTask and currentTask.Type ~= "Skip" and 1 or 0)
 end
-
+

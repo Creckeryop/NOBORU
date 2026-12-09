@@ -21,6 +21,8 @@ Settings = {
 	RightStickDeadZone = 30,
 	RightStickSensitivity = 1,
 	SilentDownloads = false,
+	WebServerPort = 8080,
+	AutoStartWebServer = false,
 	UseProxy = false,
 	ProxyIP = "192.168.0.1",
 	ProxyPort = "8080",
@@ -262,6 +264,7 @@ local settingsListTree = {
 	"Catalogs",
 	"Reader",
 	"Network",
+	"Servers",
 	"Data",
 	"AdvancedChaptersDeletion",
 	"Other",
@@ -291,6 +294,13 @@ local settingsListTree = {
 		"ProxyPort",
 		"UseProxyAuth",
 		"ProxyAuth"
+	},
+	Servers = {
+		"ServersHelp",
+		"ServerStatus",
+		"WebServer",
+		"WebServerPort",
+		"AutoStartWebServer"
 	},
 	Data = {
 		"SaveDataPath",
@@ -417,10 +427,13 @@ function settings.load()
 				setSetting(new, "PressEdgesToChangePage", { true, false })
 				setSetting(new, "AnimatedGif", { true, false })
 				setSetting(new, "LoadSummary", { true, false })
+				setSetting(new, "WebServerPort", {})
+				setSetting(new, "AutoStartWebServer", { true, false })
 			end
 		end
 		closeFile(fh)
 	end
+	settings.WebServerPort = Settings.validPort(settings.WebServerPort) or 8080
 	settings.save()
 	GenPanels()
 	Network.setConnectionTime(settings.ConnectionTime or 10)
@@ -630,7 +643,88 @@ function settings.updateApp()
 end
 
 ---Table with Option Names and their Functions
+
+---@return number|nil port if `value` is an integer port in 1024..65535
+function Settings.validPort(value)
+	local n = tonumber(value)
+	if n and n == math.floor(n) and n >= 1024 and n <= 65535 then
+		return n
+	end
+	return nil
+end
+
+---Starts the web server on the configured port. On failure it stays off, the error is shown
+---and written to ux0:data/noboru/webserver_error.txt
+---@param silent boolean|nil don't push the URL notification
+function Settings.startWebServer(silent)
+	if WebServer.isRunning() then
+		return true
+	end
+	local port = Settings.validPort(settings.WebServerPort) or 8080
+	local suc, ok, err = pcall(WebServer.start, port)
+	if suc and ok then
+		if not silent then
+			Notifications.push(Language[Settings.Language].NOTIFICATIONS.WEB_SERVER_OPEN .. "\n" .. tostring(WebServer.getURL()), 5000)
+		end
+		return true
+	end
+	if not suc then
+		err = ok
+	end
+	-- make sure a half-started server releases its sockets and the network hold
+	pcall(WebServer.stop)
+	err = tostring(err)
+	if WebServer.writeErrorLog then
+		WebServer.writeErrorLog("start(" .. port .. ") failed: " .. err)
+	end
+	Notifications.push("WebServer error: " .. err, 5000)
+	return false
+end
+
+---Starts the servers marked as auto start. Called from main.lua once loading is done
+function Settings.autoStartServers()
+	if not settings.AutoStartWebServer then
+		return
+	end
+	if Network.isWifiEnabled then
+		local okW, wifi = pcall(Threads.netActionUnSafe, Network.isWifiEnabled)
+		if okW and wifi == false then
+			return
+		end
+	end
+	if settings.AutoStartWebServer then
+		pcall(Settings.startWebServer, true)
+	end
+	local parts = {}
+	if WebServer.isRunning() then
+		parts[#parts + 1] = Language[settings.Language].NOTIFICATIONS.WEB_SERVER_OPEN
+		parts[#parts + 1] = WebServer.getURL()
+	end
+	if #parts > 0 then
+		Notifications.push(table.concat(parts, "\n"), 5000)
+	end
+end
+
+---Builds the "How do I use this?" guide with the current addresses filled in
+---@return string
+function Settings.getServersHelpText()
+	local lang = Language[settings.Language].SETTINGS
+	local off = "  (" .. tostring(lang.ServerOff) .. ")"
+	local ip = WebServer.getIP and WebServer.getIP() or nil
+	local web
+	if WebServer.isRunning() and WebServer.getURL() then
+		web = WebServer.getURL()
+	else
+		web = "http://" .. tostring(ip or "IP") .. ":" .. tostring(Settings.validPort(settings.WebServerPort) or 8080) .. off
+	end
+	-- addresses never contain "%", so they are safe as format arguments
+	return string.format(lang.ServersHelpText, web)
+end
+
 SettingsFunctions = {
+	ServersHelp = function()
+		Changes.loadHelp(Settings.getServersHelpText())
+	end,
 	Language = function()
 		Extra.setLanguage()
 		--settings.Language = table.next(settings.Language, GetLanguages())
@@ -812,6 +906,34 @@ SettingsFunctions = {
 	SilentDownloads = function()
 		settings.SilentDownloads = not settings.SilentDownloads
 	end,
+	AutoStartWebServer = function()
+		settings.AutoStartWebServer = not settings.AutoStartWebServer
+	end,
+	WebServerPort = function()
+		Keyboard.show(Language[settings.Language].SETTINGS.WebServerPort, settings.WebServerPort, 5, TYPE_NUMBER, MODE_TEXT, OPT_NO_AUTOCAP)
+		while Keyboard.getState() == RUNNING do
+			Graphics.initBlend()
+			Screen.clear()
+			Graphics.termBlend()
+			Screen.waitVblankStart()
+			Screen.flip()
+		end
+		if Keyboard.getState() == FINISHED then
+			local port = Settings.validPort(Keyboard.getInput())
+			if port then
+				local changed = port ~= settings.WebServerPort
+				settings.WebServerPort = port
+				-- restart a running server so the new port takes effect
+				if changed and WebServer.isRunning() then
+					WebServer.stop()
+					Settings.startWebServer()
+				end
+			else
+				Notifications.push(Language[settings.Language].SETTINGS.PortInvalid)
+			end
+		end
+		Keyboard.clear()
+	end,
 	UseProxy = function()
 		settings.UseProxy = not settings.UseProxy
 	end,
@@ -892,6 +1014,14 @@ SettingsFunctions = {
 	end,
 	LoadSummary = function()
 		settings.LoadSummary = not settings.LoadSummary
+	end,
+	WebServer = function()
+		-- The running state is never persisted; use AutoStartWebServer to start it with the app
+		if WebServer.isRunning() then
+			WebServer.stop()
+		else
+			Settings.startWebServer()
+		end
 	end
 }
-
+
