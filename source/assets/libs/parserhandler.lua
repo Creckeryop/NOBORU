@@ -226,7 +226,7 @@ function ParserManager.updateCounters()
 	local T = {
 		Type = "UpdateCounters",
 		F = function()
-			local list = Database.getMangaList()
+			local list = Shelf.getMangaList()
 			local is_wifi_enabled = Threads.netActionUnSafe(Network.isWifiEnabled)
 			if is_wifi_enabled then
 				for j = 1, #list do
@@ -281,7 +281,7 @@ function ParserManager.updateCounters()
 						v.PrintName = nil
 					end
 				end
-				Database.save()
+				Shelf.save()
 			else
 				for j = 1, #list do
 					local v = list[j]

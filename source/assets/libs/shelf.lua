@@ -1,8 +1,8 @@
-Database = {}
+Shelf = {}
 
 ---@type table
 ---Local table that stores all mangas that is in database
-local database = {}
+local shelf = {}
 
 local writeFile = System.writeFile
 local closeFile = System.closeFile
@@ -22,11 +22,11 @@ end
 
 ---@return table
 ---Gets Library manga list
-function Database.getMangaList()
+function Shelf.getMangaList()
 	local mangaList = {}
 	local uma0_flag = doesDirExist("uma0:data/noboru")
-	for i = 1, #database do
-		local m = database[i]
+	for i = 1, #shelf do
+		local m = shelf[i]
 		if m.Location ~= "uma0" or uma0_flag then
 			mangaList[#mangaList + 1] = m
 		end
@@ -51,49 +51,49 @@ end
 
 ---@param manga table
 ---Adds `manga` to database
-function Database.addManga(manga)
+function Shelf.addManga(manga)
 	local key = getKey(manga)
-	if not database[key] then
-		database[#database + 1] = manga
-		database[key] = #database
-		Database.save()
+	if not shelf[key] then
+		shelf[#shelf + 1] = manga
+		shelf[key] = #shelf
+		Shelf.save()
 	end
 end
 
 ---@param manga table
 ---@return boolean
 ---Checks if `manga` is in library
-function Database.check(manga)
-	return database[getKey(manga)] ~= nil
+function Shelf.check(manga)
+	return shelf[getKey(manga)] ~= nil
 end
 
 ---@param key string
 ---@return boolean
-function Database.checkByKey(key)
-	return database[key] ~= nil
+function Shelf.checkByKey(key)
+	return shelf[key] ~= nil
 end
 
 ---@param manga table
 ---Removes `manga` from library
-function Database.removeManga(manga)
+function Shelf.removeManga(manga)
 	local key = getKey(manga)
-	if database[key] then
-		local n = database[key]
-		table.remove(database, n)
-		database[key] = nil
-		for i = n, #database do
-			local k = getKey(database[i])
-			database[k] = database[k] - 1
+	if shelf[key] then
+		local n = shelf[key]
+		table.remove(shelf, n)
+		shelf[key] = nil
+		for i = n, #shelf do
+			local k = getKey(shelf[i])
+			shelf[k] = shelf[k] - 1
 		end
-		Database.save()
+		Shelf.save()
 	end
 end
 
 ---Saves library to `ux0:data/noboru/save.dat`
-function Database.save()
+function Shelf.save()
 	local mangaTable = {}
-	for k = 1, #database do
-		local m = database[k]
+	for k = 1, #shelf do
+		local m = shelf[k]
 		local key = getKey(m)
 		mangaTable[k] = CreateManga(m.Name, m.Link, m.ImageLink, m.ParserID, m.RawLink, m.BrowserLink)
 		mangaTable[k].Data = m.Data
@@ -111,20 +111,20 @@ function Database.save()
 end
 
 ---Loads library from `ux0:data/noboru/save.dat`
-function Database.load()
+function Shelf.load()
 	if doesFileExist("ux0:data/noboru/save.dat") then
 		local f = openFile("ux0:data/noboru/save.dat", FREAD)
 		local loadDataFunction = load(readFile(f, sizeFile(f)))
 		closeFile(f)
 		if loadDataFunction then
-			database = loadDataFunction() or {}
+			shelf = loadDataFunction() or {}
 		end
 	end
-	Database.save()
+	Shelf.save()
 end
 
 ---Resets library
-function Database.clear()
-	database = {}
-	Database.save()
+function Shelf.clear()
+	shelf = {}
+	Shelf.save()
 end

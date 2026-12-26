@@ -27,7 +27,7 @@ loadlib("loading")
 loadlib("net")
 loadlib("parserhandler")
 loadlib("settings")
-loadlib("database")
+loadlib("shelf")
 loadlib("parser")
 loadlib("catalogs")
 loadlib("extra")
@@ -116,7 +116,7 @@ local function preloadData()
 		Console.error(err)
 	end
 	coroutine.yield("Loading library")
-	suc, err = pcall(Database.load)
+	suc, err = pcall(Shelf.load)
 	if not suc then
 		Console.error(err)
 	end

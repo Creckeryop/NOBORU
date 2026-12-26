@@ -393,7 +393,7 @@ function Cache.clear(mode)
 		local d = listDirectory("ux0:data/noboru/cache") or {}
 		for i = 1, #d do
 			local f = d[i]
-			if not Database.checkByKey(f.name) and f.directory then
+			if not Shelf.checkByKey(f.name) and f.directory then
 				removeDirectory("ux0:data/noboru/cache/" .. f.name)
 				data[f.name] = nil
 			end
@@ -409,7 +409,7 @@ function Cache.clear(mode)
 		local directory = listDirectory("ux0:data/noboru/cache") or {}
 		for i = 1, #directory do
 			local file = directory[i]
-			if not file.name:find("^IMPORTED") or not Database.checkByKey(file.name) then
+			if not file.name:find("^IMPORTED") or not Shelf.checkByKey(file.name) then
 				removeDirectory("ux0:data/noboru/cache/" .. file.name)
 				data[file.name] = nil
 			end
