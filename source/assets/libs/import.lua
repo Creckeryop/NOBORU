@@ -16,7 +16,7 @@ function Import.listDir()
 		local newList = {}
 		for i = 1, #list do
 			local file = list[i]
-			file.active = file.directory or file.name:find("%.cbz$") or file.name:find("%.zip$")
+			file.active = file.directory or file.name:find("%.cbz$") or file.name:find("%.zip$") or file.name:find("%.cbr$") or file.name:find("%.rar$")
 			newList[#newList + 1] = file
 		end
 		if currentPath ~= rootPath then
@@ -55,7 +55,7 @@ function Import.go(item)
 	elseif item.directory then
 		currentPath = currentPath .. item.name .. "/"
 		directoryList = nil
-	elseif item.name:find("%.cbz$") or item.name:find("%.zip$") then
+	elseif item.name:find("%.cbz$") or item.name:find("%.zip$") or item.name:find("%.cbr$") or item.name:find("%.rar$") then
 		Reader.load(
 			{
 				{

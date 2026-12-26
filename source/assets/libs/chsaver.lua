@@ -247,7 +247,7 @@ function ChapterSaver.importManga(path)
 			local type
 			local tmp_dir = {}
 			for _, f in ipairs(dir) do
-				if f.directory or f.name:find("%.cbz") or f.name:find("%.zip") or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
+				if f.directory or f.name:find("%.cbz") or f.name:find("%.zip") or f.name:find("%.cbr") or f.name:find("%.rar") or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
 					tmp_dir[#tmp_dir + 1] = f
 				end
 			end
@@ -258,7 +258,7 @@ function ChapterSaver.importManga(path)
 					new_type = "folder"
 				elseif (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
 					new_type = "image"
-				elseif f.name:find("%.cbz$") or f.name:find("%.zip$") then
+				elseif f.name:find("%.cbz$") or f.name:find("%.zip$") or f.name:find("%.cbr$") or f.name:find("%.rar$") then
 					new_type = "package"
 				elseif not f.name:find("%.txt$") and not f.name:find("%.xml$") then
 					Notifications.push("ERROR: Unknown type of import pattern")
@@ -291,7 +291,7 @@ function ChapterSaver.importManga(path)
 					local dir_ = listDirectory(path .. "/" .. folder.name) or {}
 					tmp_dir = {}
 					for _, f in ipairs(dir_) do
-						if f.directory or f.name:find("%.cbz") or f.name:find("%.zip") or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
+						if f.directory or f.name:find("%.cbz") or f.name:find("%.zip") or f.name:find("%.cbr") or f.name:find("%.rar") or (System.getPictureResolution(path .. "/" .. f.name) or -1) > 0 then
 							tmp_dir[#tmp_dir + 1] = f
 						end
 					end
@@ -440,7 +440,7 @@ function ChapterSaver.importManga(path)
 				Downloading[path] = nil
 			end
 		elseif doesFileExist(path) then
-			if path:find("%.cbz$") or path:find("%.zip$") then
+			if path:find("%.cbz$") or path:find("%.zip$") or path:find("%.cbr$") or path:find("%.rar$") then
 				Cache.addManga(Manga)
 				local mk = Cache.getKey(Manga)
 				local Chapter = {
@@ -704,7 +704,7 @@ function ChapterSaver.getChapter(chapter)
 			local pathes = readFile(fh_2, sizeFile(fh_2))
 			closeFile(fh_2)
 			local lines = ToLines(pathes)
-			if #lines == 1 and (lines[1]:find("%.cbz$") or lines[1]:find("%.zip$")) then
+			if #lines == 1 and (lines[1]:find("%.cbz$") or lines[1]:find("%.zip$") or lines[1]:find("%.cbr$") or lines[1]:find("%.rar$")) then
 				local zip = listZip(lines[1]) or {}
 				table.sort(
 					zip,
