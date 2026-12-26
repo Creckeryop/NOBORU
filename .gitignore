@@ -3,3 +3,8 @@
 *.velf
 *.o
 *.ini
+
+.editorconfig
+.emmyrc.json
+
+.vscode/
