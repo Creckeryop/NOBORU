@@ -7,6 +7,7 @@ ffi.cdef [[
         float Y;
         float V;
         float TouchY;
+        float DragV;
         int ItemID;
     } Slider;
 ]]
@@ -20,6 +21,28 @@ TOUCH_MODES = {
 
 CreateSlider = ffi.typeof("Slider")
 CreatePoint = ffi.typeof("Point_t")
+
+function TouchSliderStart(slider, touch)
+	slider.V = 0
+	slider.DragV = 0
+	slider.TouchY = touch.y
+	slider.ItemID = 0
+end
+
+function TouchSliderMove(slider, oldtouch, touch)
+	local dy = oldtouch.y - touch.y
+	slider.V = dy
+	if dy ~= 0 then
+		slider.DragV = slider.DragV * 0.3 + dy * 0.7
+	else
+		slider.DragV = slider.DragV * 0.7
+	end
+end
+
+function TouchSliderRelease(slider)
+	slider.V = slider.DragV
+	slider.DragV = 0
+end
 
 LUA_GRADIENT = Image:new(Graphics.loadImage("app0:assets/images/gradient.png"))
 

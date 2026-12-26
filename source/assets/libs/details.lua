@@ -346,9 +346,9 @@ end
 function Details.input(oldPad, pad, oldTouch, touch)
 	if status == "START" then
 		local oldTouchMode = TOUCH_MODES.MODE
-		if TOUCH_MODES.MODE == TOUCH_MODES.NONE and oldTouch.x and touch.x and touch.x > 240 then
+		if TOUCH_MODES.MODE == TOUCH_MODES.NONE and touch.x and touch.x > 240 then
 			TOUCH_MODES.MODE = TOUCH_MODES.READ
-			slider.TouchY = touch.y
+			TouchSliderStart(slider, touch)
 		elseif TOUCH_MODES.MODE ~= TOUCH_MODES.NONE and not touch.x then
 			if TOUCH_MODES.MODE == TOUCH_MODES.READ and oldTouch.x then
 				if oldTouch.x > 320 and oldTouch.x < 955 and oldTouch.y > 90 + chaptersMaxHeightOffset then
@@ -364,6 +364,9 @@ function Details.input(oldPad, pad, oldTouch, touch)
 				elseif oldTouch.x > 270 and oldTouch.x < 960 and oldTouch.y > 90 and oldTouch.y <= 90 + chaptersMaxHeightOffset then
 					is_description_expanded = not is_description_expanded
 				end
+			end
+			if TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
+				TouchSliderRelease(slider)
 			end
 			TOUCH_MODES.MODE = TOUCH_MODES.NONE
 		end
@@ -427,7 +430,7 @@ function Details.input(oldPad, pad, oldTouch, touch)
 			if math.abs(slider.V) > 0.1 or math.abs(touch.y - slider.TouchY) > 10 then
 				TOUCH_MODES.MODE = TOUCH_MODES.SLIDE
 			else
-				if oldTouch.x > 320 and oldTouch.x < 900 and oldTouch.y > 90 + chaptersMaxHeightOffset then
+				if oldTouch.x and oldTouch.x > 320 and oldTouch.x < 900 and oldTouch.y > 90 + chaptersMaxHeightOffset then
 					local id = math.floor((slider.Y - 20 + oldTouch.y - chaptersMaxHeightOffset) / 80)
 					if Settings.ChapterSorting == "N->1" then
 						id = #chaptersList - id + 1
@@ -439,7 +442,7 @@ function Details.input(oldPad, pad, oldTouch, touch)
 			end
 		elseif TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
 			if touch.x and oldTouch.x then
-				slider.V = oldTouch.y - touch.y
+				TouchSliderMove(slider, oldTouch, touch)
 			end
 		end
 		if slider.ItemID > 0 and newItemID > 0 and slider.ItemID ~= newItemID then

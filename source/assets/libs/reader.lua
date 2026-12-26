@@ -7,6 +7,7 @@ local allPages = {
 }
 
 local velX, velY = 0, 0
+local dragVelX, dragVelY = 0, 0
 
 local TOUCH_IDLE = 0
 local TOUCH_MULTI = 1
@@ -518,18 +519,34 @@ function Reader.input(oldPad, pad, oldTouch, touch, oldTouch2, touch2)
 				end
 			end
 		end
-		if touch.y and oldTouch.y and (not ContextMenu or touch.y < 544 - 80 and touch.y > 80 and oldTouch.y < 544 - 80 and oldTouch.y > 80) then
+		if touch.x and touch.y and (not ContextMenu or (touch.y < 544 - 80 and touch.y > 80) and (not oldTouch.y or (oldTouch.y < 544 - 80 and oldTouch.y > 80))) then
 			if touchMode ~= TOUCH_MULTI then
 				if touchMode == TOUCH_IDLE then
 					touchTemp.x = touch.x
 					touchTemp.y = touch.y
 					touchMode = TOUCH_READ
+					velX, velY = 0, 0
+					dragVelX, dragVelY = 0, 0
 				end
-				velX = touch.x - oldTouch.x
-				velY = touch.y - oldTouch.y
+				if oldTouch.x and oldTouch.y then
+					velX = touch.x - oldTouch.x
+					velY = touch.y - oldTouch.y
+					if velX ~= 0 then
+						dragVelX = dragVelX * 0.3 + velX * 0.7
+					else
+						dragVelX = dragVelX * 0.7
+					end
+					if velY ~= 0 then
+						dragVelY = dragVelY * 0.3 + velY * 0.7
+					else
+						dragVelY = dragVelY * 0.7
+					end
+				end
 			end
-			if touch2.x and oldTouch2.x and page.Zoom then
+			if touch2.x and oldTouch2.x and oldTouch.x and page.Zoom then
 				touchMode = TOUCH_MULTI
+				velX, velY = 0, 0
+				dragVelX, dragVelY = 0, 0
 				local old_Zoom = page.Zoom
 				local center = {
 					x = (touch.x + touch2.x) / 2,
@@ -545,6 +562,12 @@ function Reader.input(oldPad, pad, oldTouch, touch, oldTouch2, touch2)
 			do
 			end
 		else
+			if touchMode == TOUCH_MOVE then
+				velX = dragVelX
+				velY = dragVelY
+			elseif touchMode == TOUCH_READ or touchMode == TOUCH_MULTI then
+				velX, velY = 0, 0
+			end
 			if touchMode == TOUCH_SWIPE then
 				if currentPageOffset.x > 90 or currentPageOffset.y > 90 then
 					if orientation == "Vertical" and is_down then

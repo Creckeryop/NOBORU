@@ -464,9 +464,9 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 	elseif status == "IMPORT" then
 		importSelector:input(#Import.listDir(), oldpad, pad, touch.x)
 	end
-	if TOUCH_MODES.MODE == TOUCH_MODES.NONE and oldtouch.x and touch.x and touch.x > 240 then
+	if TOUCH_MODES.MODE == TOUCH_MODES.NONE and touch.x and touch.x > 240 then
 		TOUCH_MODES.MODE = TOUCH_MODES.READ
-		slider.TouchY = touch.y
+		TouchSliderStart(slider, touch)
 	elseif TOUCH_MODES.MODE ~= TOUCH_MODES.NONE and not touch.x then
 		if oldtouch.x then
 			if TOUCH_MODES.MODE == TOUCH_MODES.READ then
@@ -511,13 +511,16 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 				end
 			end
 		end
+		if TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
+			TouchSliderRelease(slider)
+		end
 		TOUCH_MODES.MODE = TOUCH_MODES.NONE
 	end
 	local newItemID = 0
 	if TOUCH_MODES.MODE == TOUCH_MODES.READ then
 		if abs(slider.V) > 0.1 or abs(slider.TouchY - touch.y) > 10 then
 			TOUCH_MODES.MODE = TOUCH_MODES.SLIDE
-		elseif oldtouch.x > 205 and oldtouch.x < 945 then
+		elseif oldtouch.x and oldtouch.x > 205 and oldtouch.x < 945 then
 			local id = floor((slider.Y - 10 + oldtouch.y) / 75) + 1
 			if status == "CATALOGS" and GetParserList()[id] then
 				newItemID = id
@@ -536,7 +539,7 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 		slider.ItemID = newItemID
 	end
 	if TOUCH_MODES.MODE == TOUCH_MODES.SLIDE and oldtouch.x and touch.x and touch.x > 205 then
-		slider.V = oldtouch.y - touch.y
+		TouchSliderMove(slider, oldtouch, touch)
 	end
 end
 

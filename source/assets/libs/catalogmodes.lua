@@ -256,9 +256,9 @@ end
 
 function CatalogModes.input(pad, oldpad, touch, oldtouch)
 	if status == "START" then
-		if TOUCH_MODES.MODE == TOUCH_MODES.NONE and oldtouch.x and touch.x and touch.x > 240 then
+		if TOUCH_MODES.MODE == TOUCH_MODES.NONE and touch.x and touch.x > 240 then
 			TOUCH_MODES.MODE = TOUCH_MODES.READ
-			slider.TouchY = touch.y
+			TouchSliderStart(slider, touch)
 		elseif TOUCH_MODES.MODE ~= TOUCH_MODES.NONE and not touch.x then
 			if TOUCH_MODES.MODE == TOUCH_MODES.READ and oldtouch.x then
 				if oldtouch.x > 960 - 350 * fade * oldFade then
@@ -302,6 +302,9 @@ function CatalogModes.input(pad, oldpad, touch, oldtouch)
 						end
 					end
 				end
+			end
+			if TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
+				TouchSliderRelease(slider)
 			end
 			TOUCH_MODES.MODE = TOUCH_MODES.NONE
 		elseif touch.x then
@@ -411,7 +414,7 @@ function CatalogModes.input(pad, oldpad, touch, oldtouch)
 			end
 		elseif TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
 			if touch.x and oldtouch.x then
-				slider.V = oldtouch.y - touch.y
+				TouchSliderMove(slider, oldtouch, touch)
 			end
 		end
 	end

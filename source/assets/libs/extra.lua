@@ -420,9 +420,9 @@ end
 
 function Extra.input(oldPad, pad, oldTouch, touch)
 	if status == "START" then
-		if TOUCH_MODES.MODE == TOUCH_MODES.NONE and oldTouch.x and touch.x and touch.x > 240 then
+		if TOUCH_MODES.MODE == TOUCH_MODES.NONE and touch.x and touch.x > 240 then
 			TOUCH_MODES.MODE = TOUCH_MODES.READ
-			slider.TouchY = touch.y
+			TouchSliderStart(slider, touch)
 		elseif TOUCH_MODES.MODE ~= TOUCH_MODES.NONE and not touch.x then
 			if TOUCH_MODES.MODE == TOUCH_MODES.READ and oldTouch.x then
 				if oldTouch.x > 480 - maxExtraMenuWidth / 2 and oldTouch.x < 480 + maxExtraMenuWidth / 2 and oldTouch.y > extraMenuYDrawStart and oldTouch.y < extraMenuYDrawStart + #selectedExtraMenu * 80 then
@@ -434,6 +434,9 @@ function Extra.input(oldPad, pad, oldTouch, touch)
 						end
 					end
 				end
+			end
+			if TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
+				TouchSliderRelease(slider)
 			end
 			TOUCH_MODES.MODE = TOUCH_MODES.NONE
 		end
@@ -465,7 +468,7 @@ function Extra.input(oldPad, pad, oldTouch, touch)
 			if math.abs(slider.V) > 0.1 or math.abs(touch.y - slider.TouchY) > 10 then
 				TOUCH_MODES.MODE = TOUCH_MODES.SLIDE
 			else
-				if oldTouch.x > 480 - maxExtraMenuWidth / 2 and oldTouch.x < 480 + maxExtraMenuWidth / 2 then
+				if oldTouch.x and oldTouch.x > 480 - maxExtraMenuWidth / 2 and oldTouch.x < 480 + maxExtraMenuWidth / 2 then
 					local id = math.floor((slider.Y + oldTouch.y - extraMenuYDrawStart) / 80) + 1
 					if selectedExtraMenu[id] then
 						newItemID = id
@@ -474,7 +477,7 @@ function Extra.input(oldPad, pad, oldTouch, touch)
 			end
 		elseif TOUCH_MODES.MODE == TOUCH_MODES.SLIDE then
 			if touch.x and oldTouch.x then
-				slider.V = oldTouch.y - touch.y
+				TouchSliderMove(slider, oldTouch, touch)
 			end
 		end
 		if slider.ItemID > 0 and newItemID > 0 and slider.ItemID ~= newItemID then
