@@ -5,7 +5,13 @@ local logger = create_logger("net")
 local IMAGE_CACHE_PATH = "ux0:data/noboru/temp/cache.image"
 
 local orderList = {}
+local delayedTasks = {}
 local currentTask = nil
+
+local RETRY_DELAYS = {
+	[2] = 250,
+	[1] = 500
+}
 
 MAX_VRAM_MEMORY = 88 * 1024 * 1024
 local TRASH = {
@@ -30,15 +36,37 @@ local function img2bytes(width, height, dScale)
 	return bit32.band(width + 7, bit32.bnot(7)) * height * 4 / (dScale * dScale) + 1024
 end
 
+local function mark_image_failed(task)
+	if task and task.Index == "Image" and type(task.Table) == "table" and task.Table ~= TRASH then
+		task.Table.LoadFailed = true
+	end
+end
+
 local is_net_inited = false
 
 ---Updates threads tasks
 function Threads.update()
-	if is_net_inited and not currentTask and #orderList == 0 then
+	if #delayedTasks > 0 then
+		local now = Timer.getTime(GlobalTimer)
+		local i = 1
+		while i <= #delayedTasks do
+			local entry = delayedTasks[i]
+			if entry.ready_at <= now then
+				table.remove(delayedTasks, i)
+				local task = entry.task
+				if task.Type ~= "Skip" and (task.UniqueKey == nil or uniques[task.UniqueKey] == task) then
+					orderList[#orderList + 1] = task
+				end
+			else
+				i = i + 1
+			end
+		end
+	end
+	if is_net_inited and not currentTask and #orderList == 0 and #delayedTasks == 0 then
 		Network.term()
 		is_net_inited = false
 	end
-	if not is_net_inited and (#orderList ~= 0 or currentTask) then
+	if not is_net_inited and (#orderList ~= 0 or currentTask or #delayedTasks ~= 0) then
 		Network.init()
 		is_net_inited = true
 	end
@@ -81,11 +109,13 @@ function Threads.update()
 					end
 				else
 					logger:error("No Path given")
+					mark_image_failed(currentTask)
 					uniques[currentTask.UniqueKey] = nil
 					currentTask = nil
 				end
 			else
 				logger:error("No Link given or internet connection problem")
+				mark_image_failed(currentTask)
 				uniques[currentTask.UniqueKey] = nil
 				currentTask = nil
 			end
@@ -151,6 +181,7 @@ function Threads.update()
 							error("Redownloading file")
 						elseif currentTask.Type == "Image" then
 							logger:error("File you loading isn't picture")
+							mark_image_failed(currentTask)
 							uniques[currentTask.UniqueKey] = nil
 							currentTask = nil
 							return
@@ -159,6 +190,7 @@ function Threads.update()
 					logger:info(Width .. "x" .. Height .. " Image got")
 					if img2bytes(Width, Height, 1) > Graphics.getFreeMemory() and Height <= 4096 and Height / Width <= 2 then
 						logger:error("No enough memory to load image")
+						mark_image_failed(currentTask)
 						uniques[currentTask.UniqueKey] = nil
 						currentTask = nil
 					else
@@ -166,6 +198,7 @@ function Threads.update()
 							if img2bytes(Width, Height, 1) > Graphics.getFreeMemory() then
 								if img2bytes(Width, Height, 2) > Graphics.getFreeMemory() then
 									logger:error("No enough memory to load image")
+									mark_image_failed(currentTask)
 									uniques[currentTask.UniqueKey] = nil
 									currentTask = nil
 								else
@@ -234,6 +267,7 @@ function Threads.update()
 						error("(Image)File not found")
 					elseif currentTask.Type == "Image" then
 						logger:error("(Image)File not found")
+						mark_image_failed(currentTask)
 						uniques[currentTask.UniqueKey] = nil
 						currentTask = nil
 						return
@@ -241,6 +275,7 @@ function Threads.update()
 				end
 				return
 			elseif currentTask.Type == "ImageLoad" then
+				local image = nil
 				if doesFileExist(currentTask.Path) then
 					if currentTask.Animated then
 						local res = getAsyncResult()
@@ -256,14 +291,22 @@ function Threads.update()
 								end
 								currentTask.Table[currentTask.Index].Height = Graphics.getImageHeight(gif[1].image)
 								currentTask.Table[currentTask.Index].Width = Graphics.getImageWidth(gif[1].image)
+								image = currentTask.Table[currentTask.Index]
 							end
 						end
 					else
-						currentTask.Table[currentTask.Index] = Image:new(getAsyncResult(), FILTER_LINEAR)
+						image = Image:new(getAsyncResult(), FILTER_LINEAR)
+						currentTask.Table[currentTask.Index] = image
 					end
-					currentTask.Final = true
+					if image then
+						currentTask.Final = true
+					else
+						logger:error("Failed to load image")
+						mark_image_failed(currentTask)
+					end
 				else
 					logger:error("(ImageLoad)File not found")
+					mark_image_failed(currentTask)
 				end
 			elseif currentTask.Type == "ImageLoadTable" then
 				if not currentTask.Image.i then
@@ -342,8 +385,17 @@ function Threads.update()
 			logger:error("NET: " .. err)
 			currentTask.Retry = currentTask.Retry - 1
 			if currentTask.Retry > 0 and currentTask.Table ~= TRASH then
-				table.insert(orderList, currentTask)
+				local delay = RETRY_DELAYS[currentTask.Retry]
+				if delay then
+					delayedTasks[#delayedTasks + 1] = {
+						task = currentTask,
+						ready_at = Timer.getTime(GlobalTimer) + delay
+					}
+				else
+					table.insert(orderList, currentTask)
+				end
 			else
+				mark_image_failed(currentTask)
 				uniques[currentTask.UniqueKey] = nil
 			end
 			currentTask = nil
@@ -368,6 +420,7 @@ end
 ---Delete all traces
 function Threads.clear()
 	orderList = {}
+	delayedTasks = {}
 	uniques = {}
 	if currentTask ~= nil then
 		currentTask.Table = TRASH
@@ -378,7 +431,7 @@ end
 
 ---Gives boolean that is any task is running
 function Threads.isDownloadRunning()
-	return System.getAsyncState() == 0 or #orderList ~= 0 or currentTask ~= nil
+	return System.getAsyncState() == 0 or #orderList ~= 0 or #delayedTasks ~= 0 or currentTask ~= nil
 end
 
 ---You can use Network function in here if you sure that your function is safe
@@ -549,13 +602,18 @@ end
 ---@return integer number of tasks
 ---Returns quantity of tasks in order
 function Threads.getTasksNum()
-	return #orderList + (currentTask and 1 or 0)
+	return #orderList + #delayedTasks + (currentTask and 1 or 0)
 end
 
 function Threads.getNonSkipTasksNum()
 	local c = 0
 	for i = 1, #orderList do
 		if orderList[i].Type ~= "Skip" then
+			c = c + 1
+		end
+	end
+	for i = 1, #delayedTasks do
+		if delayedTasks[i].task.Type ~= "Skip" then
 			c = c + 1
 		end
 	end
