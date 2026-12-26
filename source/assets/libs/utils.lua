@@ -235,6 +235,10 @@ local a2u8 = {
 
 local byte = string.byte
 local char = string.char
+local lower = string.lower
+local concat = table.concat
+local tonumber = tonumber
+local type = type
 
 function AnsiToUtf8(s)
 	local r, b = {}, nil
@@ -307,4 +311,93 @@ function ToLines(str)
 		lines[#lines + 1] = line
 	end
 	return lines
+end
+
+local naturalSortCache = {}
+
+local function naturalTokens(str)
+	local cached = naturalSortCache[str]
+	if cached then
+		return cached
+	end
+	local tokens = {}
+	local len = #str
+	local i = 1
+	local text = nil
+	while i <= len do
+		local b = byte(str, i)
+		if b >= 48 and b <= 57 then
+			if text then
+				tokens[#tokens + 1] = lower(concat(text))
+				text = nil
+			end
+			local num = {}
+			while i <= len do
+				b = byte(str, i)
+				if b < 48 or b > 57 then
+					break
+				end
+				num[#num + 1] = char(b)
+				i = i + 1
+			end
+			if i + 1 <= len and byte(str, i) == 46 then
+				local next_b = byte(str, i + 1)
+				if next_b >= 48 and next_b <= 57 then
+					num[#num + 1] = "."
+					i = i + 1
+					while i <= len do
+						b = byte(str, i)
+						if b < 48 or b > 57 then
+							break
+						end
+						num[#num + 1] = char(b)
+						i = i + 1
+					end
+				end
+			end
+			tokens[#tokens + 1] = tonumber(concat(num))
+		else
+			if not text then
+				text = {}
+			end
+			text[#text + 1] = char(b)
+			i = i + 1
+		end
+	end
+	if text then
+		tokens[#tokens + 1] = lower(concat(text))
+	end
+	naturalSortCache[str] = tokens
+	return tokens
+end
+
+---@param a string
+---@param b string
+---@return boolean
+---Compares names with numeric chunks in natural order (Page 2 before Page 10, 0001 == 1)
+function NaturalCompare(a, b)
+	if a == b then
+		return false
+	end
+	local ta = naturalTokens(a)
+	local tb = naturalTokens(b)
+	local count = #ta < #tb and #ta or #tb
+	for i = 1, count do
+		local x, y = ta[i], tb[i]
+		local xn = type(x) == "number"
+		local yn = type(y) == "number"
+		if xn and yn then
+			if x ~= y then
+				return x < y
+			end
+		elseif xn ~= yn then
+			return xn
+		elseif x ~= y then
+			return x < y
+		end
+	end
+	if #ta ~= #tb then
+		return #ta < #tb
+	end
+	return a < b
 end

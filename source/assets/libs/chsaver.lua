@@ -282,7 +282,7 @@ function ChapterSaver.importManga(path)
 			table.sort(
 				dir,
 				function(a, b)
-					return a.name < b.name
+					return NaturalCompare(a.name, b.name)
 				end
 			)
 			if type == "folder" then
@@ -318,7 +318,7 @@ function ChapterSaver.importManga(path)
 					table.sort(
 						subDir,
 						function(a, b)
-							return a.name < b.name
+							return NaturalCompare(a.name, b.name)
 						end
 					)
 					local imageLinks = {}
@@ -400,7 +400,7 @@ function ChapterSaver.importManga(path)
 					table.sort(
 						zipDir,
 						function(a, b)
-							return a.name < b.name
+							return NaturalCompare(a.name, b.name)
 						end
 					)
 					local is_contain_images = false
@@ -453,7 +453,7 @@ function ChapterSaver.importManga(path)
 				table.sort(
 					zipDir,
 					function(a, b)
-						return a.name < b.name
+						return NaturalCompare(a.name, b.name)
 					end
 				)
 				local is_cover_loaded = false
@@ -664,7 +664,7 @@ function ChapterSaver.getChapter(chapter)
 			table.sort(
 				dir,
 				function(a, b)
-					return a.name < b.name
+					return NaturalCompare(a.name, b.name)
 				end
 			)
 			for _, file in ipairs(dir) do
@@ -679,7 +679,7 @@ function ChapterSaver.getChapter(chapter)
 			table.sort(
 				zip,
 				function(a, b)
-					return a.name < b.name
+					return NaturalCompare(a.name, b.name)
 				end
 			)
 			for _, file in ipairs(zip) do
@@ -709,7 +709,7 @@ function ChapterSaver.getChapter(chapter)
 				table.sort(
 					zip,
 					function(a, b)
-						return a.name < b.name
+						return NaturalCompare(a.name, b.name)
 					end
 				)
 				for _, file in ipairs(zip) do
