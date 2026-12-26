@@ -36,6 +36,11 @@ local function makeCookie(line)
 	end
 end
 
+local cookieJarPaths = {
+	"ur0:user/00/savedata/NPXS10083/Cookie.jar.txt",
+	"ur0:user/00/savedata/NPXS10083/Cookie.jar.pad"
+}
+
 ---@param domain string
 ---@return table
 ---Gives cookies for given `domain`
@@ -45,8 +50,14 @@ end
 function Browser.getCookies(domain)
 	local cookieLine = ""
 	local cookies = {}
-	if doesFileExist("ur0:user/00/savedata/NPXS10083/Cookie.jar.txt") then
-		local fh = openFile("ur0:user/00/savedata/NPXS10083/Cookie.jar.txt", FREAD)
+	local cookieJarPath = nil
+	for _, path in ipairs(cookieJarPaths) do
+		if doesFileExist(path) then
+			cookieJarPath = path
+		end
+	end
+	if cookieJarPath then
+		local fh = openFile(cookieJarPath, FREAD)
 		local content = readFile(fh, sizeFile(fh)) .. "\n"
 		closeFile(fh)
 		for line in content:gmatch("(.-\n)") do
