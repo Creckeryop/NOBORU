@@ -22,6 +22,7 @@ local sizeFile = System.sizeFile
 local doesFileExist = System.doesFileExist
 local removeDirectory = RemoveDirectory
 local getImageFormat = System.getImageFormat
+local isImageAnimated = System.isImageAnimated
 
 local function img2bytes(width, height, dScale)
 	return bit32.band(width + 7, bit32.bnot(7)) * height * 4 / (dScale * dScale) + 1024
@@ -213,7 +214,8 @@ function Threads.update()
 							else
 								scale = 64
 							end
-							if scale == 1 and currentTask.Animated and getImageFormat(currentTask.Path) == "gif" then
+							local format = getImageFormat(currentTask.Path)
+							if scale == 1 and currentTask.Animated and (format == "gif" or format == "webp") and isImageAnimated(currentTask.Path) then
 								Graphics.loadGifAsync(currentTask.Path, scale)
 								currentTask.Type = "ImageLoad"
 								currentTask.Animated = true
