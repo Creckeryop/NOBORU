@@ -1,3 +1,5 @@
+local raw_string_sub = string.sub
+
 utf8ascii = {
 	["А"] = "%%C0",
 	["Б"] = "%%C1",
@@ -400,4 +402,38 @@ function NaturalCompare(a, b)
 		return #ta < #tb
 	end
 	return a < b
+end
+
+local JSON
+do
+	local utf8_sub = string.sub
+	string.sub = raw_string_sub
+	JSON = dofile("app0:assets/libs/vendor/json.lua")
+	string.sub = utf8_sub
+end
+
+---@param text string
+---@return any
+function decode_json(text)
+	local utf8_sub = string.sub
+	string.sub = raw_string_sub
+	local ok, result = pcall(JSON.decode, JSON, text)
+	string.sub = utf8_sub
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
+---@param value any
+---@return string
+function encode_json(value)
+	local utf8_sub = string.sub
+	string.sub = raw_string_sub
+	local ok, result = pcall(JSON.encode, JSON, value)
+	string.sub = utf8_sub
+	if not ok then
+		error(result, 0)
+	end
+	return result
 end

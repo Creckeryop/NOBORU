@@ -495,11 +495,15 @@ function settings.updateApp()
 		if lastVpkLink then
 			is_app_updating = true
 			Notifications.push(Language[settings.Language].SETTINGS.PleaseWait)
+			local link = lastVpkLink
+			if not link:find("^https?://") then
+				link = "https://github.com" .. link
+			end
 			Threads.insertTask(
 				"DownloadAppUpdate",
 				{
 					Type = "FileDownload",
-					Link = "https://github.com" .. lastVpkLink,
+					Link = link,
 					Path = "NOBORU.vpk",
 					OnComplete = function()
 						UpdateApp()
@@ -567,48 +571,49 @@ SettingsFunctions = {
 				"CheckLatestVersion",
 				{
 					Type = "StringRequest",
-					Link = "https://github.com/Creckeryop/NOBORU/releases/latest",
+					Link = "https://api.github.com/repos/Creckeryop/NOBORU/releases/latest",
 					Table = file,
 					Index = "string",
+					Header1 = "Accept: application/vnd.github+json",
+					Header2 = "X-GitHub-Api-Version: 2022-11-28",
 					OnComplete = function()
-						local content = file.string or ""
-						local tag = content:match("releases/tag/([0-9.]+)")
-
-						if tag == nil then
+						local ok, release = pcall(decode_json, file.string or "")
+						if not ok or type(release) ~= "table" then
 							return
 						end
 
-						local latestVersion = tonumber(tag)
+						local latestVersion = tonumber(release.tag_name)
 						if latestVersion == nil then
 							return
 						end
 
-						local assetsFile = {}
-						Threads.insertTask(
-							"LoadAssetsData",
-							{
-								Type = "StringRequest",
-								Link = "https://github.com/Creckeryop/NOBORU/releases/expanded_assets/" .. tag,
-								Table = assetsFile,
-								Index = "string",
-								OnComplete = function ()
-									local assetsContent = assetsFile.string or ""
-									local link = assetsContent:match('href="([^"]-%.vpk)"') or ""
-									local late = link:match("/([^/]-)/[^/]-%.vpk")
-									if late then
-										lastVpkLink = link
-										lastVpkSize = assetsContent:match(">([0-9.]* MB)<") or "NaN"
-										settings.LateVersion = latestVersion or settings.LateVersion
-										local body = content:match('markdown%-body[^>]-">(.-)</div>') or ""
-										changesText = body:gsub("\n+%s-(%S)", "\n%1"):gsub("<li>", " * "):gsub("<[^>]->", ""):gsub("\n\n", "\n"):gsub("^\n", ""):gsub("%s+$", "") or ""				
-										if settings.LateVersion and settings.Version and tonumber(settings.LateVersion) > tonumber(settings.Version) then
-											Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. settings.LateVersion .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
-											Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. settings.LateVersion)
-										end
-									end
-								end
-							}
-						)
+						local vpkLink, vpkSize
+						for _, asset in ipairs(release.assets or {}) do
+							if type(asset.name) == "string" and asset.name:find("%.vpk$") then
+								vpkLink = asset.browser_download_url
+								vpkSize = tonumber(asset.size)
+								break
+							end
+						end
+						if not vpkLink then
+							return
+						end
+
+						lastVpkLink = vpkLink
+						lastVpkSize = vpkSize and string.format("%.2f MB", vpkSize / 1048576) or "NaN"
+						settings.LateVersion = latestVersion or settings.LateVersion
+						local body = type(release.body) == "string" and release.body or ""
+						changesText = body:gsub("!%[[^%]]*%]%([^%)]*%)", "")
+							:gsub("\n+%s-(%S)", "\n%1")
+							:gsub("<li>", " * ")
+							:gsub("<[^>]->", "")
+							:gsub("\r?\n\r?\n", "\n")
+							:gsub("^%s+", "")
+							:gsub("%s+$", "")
+						if settings.LateVersion and settings.Version and tonumber(settings.LateVersion) > tonumber(settings.Version) then
+							Changes.load(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " : " .. settings.LateVersion .. "\n" .. Language[settings.Language].SETTINGS.CurrentVersionIs .. settings.Version .. "\n\n" .. changesText)
+							Notifications.push(Language[settings.Language].NOTIFICATIONS.NEW_UPDATE_AVAILABLE .. " " .. settings.LateVersion)
+						end
 					end
 				}
 			)
