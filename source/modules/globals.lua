@@ -91,10 +91,12 @@ FONT20 = Font.load("app0:assets/fonts/roboto.ttf")
 FONT26 = Font.load("app0:assets/fonts/roboto.ttf")
 BONT16 = Font.load("app0:assets/fonts/roboto-bold.ttf")
 BONT30 = Font.load("app0:assets/fonts/roboto-bold.ttf")
+MONO16 = Font.load("app0:assets/fonts/fixedsys.ttf")
 
 Font.setPixelSizes(FONT20, 20)
 Font.setPixelSizes(FONT26, 26)
 Font.setPixelSizes(BONT30, 30)
+Font.setPixelSizes(MONO16, 16)
 
 local doesDirExist = System.doesDirExist
 local createDirectory = System.createDirectory

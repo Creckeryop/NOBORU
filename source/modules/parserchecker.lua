@@ -1,5 +1,7 @@
 ParserChecker = {}
 
+local logger = create_logger("parserchecker")
+
 local parserCoroutine = nil
 
 function ParserChecker.update()
@@ -7,7 +9,7 @@ function ParserChecker.update()
 		if coroutine.status(parserCoroutine) ~= "dead" then
 			local a, b = coroutine.resume(parserCoroutine)
 			if not a then
-				Console.error(b, 2)
+				logger:error(b, 2)
 			end
 		else
 			parserCoroutine = nil
@@ -21,7 +23,7 @@ local function F(parser)
 	local imageTestChapter = {}
 	local filters = parser.Filters or {}
 	local checked = {}
-	Console.write("Start checking /" .. name .. "/", Color.new(0, 0, 255), 2)
+	logger:info("Start checking /" .. name .. "/", Color.new(0, 0, 255), 2)
 	coroutine.yield()
 	for k, v in ipairs(filters) do
 		v.visible = false
@@ -129,19 +131,19 @@ local function F(parser)
 			else
 				f(parser, 1, Manga)
 			end
-			Console.write("Checking /" .. name .. ":" .. v .. '("' .. additionalText .. '")/', Color.new(0, 255, 0), 2)
+			logger:info("Checking /" .. name .. ":" .. v .. '("' .. additionalText .. '")/', Color.new(0, 255, 0), 2)
 			while ParserManager.check(Manga) do
 				coroutine.yield()
 			end
 			local foundMangaCount = #(Manga or {})
-			Console.write("Got '" .. foundMangaCount .. "' manga", nil, 2)
+			logger:info("Got '" .. foundMangaCount .. "' manga", nil, 2)
 			if foundMangaCount == 0 then
-				Console.error("function: " .. name .. ":" .. v .. '("' .. additionalText .. '") probably have an error', 2)
+				logger:error("function: " .. name .. ":" .. v .. '("' .. additionalText .. '") probably have an error', 2)
 			else
 				local mangaListToCheck = math.min(3, foundMangaCount)
 				local chaptersListToCheck = {}
 				local manga = nil
-				Console.write("Checking " .. mangaListToCheck .. " first mangas for having chapters", Color.new(0, 255, 0), 2)
+				logger:info("Checking " .. mangaListToCheck .. " first mangas for having chapters", Color.new(0, 255, 0), 2)
 				local log = {}
 				for i = 1, mangaListToCheck do
 					local chapters = {}
@@ -155,10 +157,10 @@ local function F(parser)
 					end
 					log[#log + 1] = #(chapters or {})
 				end
-				Console.write("Done got '" .. table.concat(log, ", ") .. "'!", nil, 2)
+				logger:info("Done got '" .. table.concat(log, ", ") .. "'!", nil, 2)
 				if manga then
 					local chapters_to_check = math.min(3, #chaptersListToCheck)
-					Console.write("Checking " .. chapters_to_check .. " first chapters of " .. manga.Name .. " for having pages", Color.new(0, 255, 0), 2)
+					logger:info("Checking " .. chapters_to_check .. " first chapters of " .. manga.Name .. " for having pages", Color.new(0, 255, 0), 2)
 					log = {}
 					for i = 1, chapters_to_check do
 						local images = {}
@@ -171,15 +173,15 @@ local function F(parser)
 						end
 						log[#log + 1] = #(images or {})
 					end
-					Console.write("Done got '" .. table.concat(log, ", ") .. "' images!", nil, 2)
+					logger:info("Done got '" .. table.concat(log, ", ") .. "' images!", nil, 2)
 				else
-					Console.error("No chapters found for first mangas", 2)
+					logger:error("No chapters found for first mangas", 2)
 				end
 			end
 		end
 	end
 	if #imageTestChapter > 0 then
-		Console.write("Checking 1 image to download " .. tostring(imageTestChapter[1]), nil, 2)
+		logger:info("Checking 1 image to download " .. tostring(imageTestChapter[1]), nil, 2)
 		local Table = {}
 		parser:loadChapterPage(imageTestChapter[1], Table)
 		while ParserManager.check(Table) do
@@ -198,18 +200,18 @@ local function F(parser)
 			coroutine.yield()
 		end
 		if Table.Image == nil then
-			Console.error("Error getting image", 2)
+			logger:error("Error getting image", 2)
 		elseif Table.Image.free then
 			Table.Image:free()
-			Console.write("All OK!", nil, 2)
+			logger:info("All OK!", nil, 2)
 		end
 	end
-	Console.write("Checking " .. name .. " done!", COLOR_ROYAL_BLUE, 2)
+	logger:info("Checking " .. name .. " done!", COLOR_ROYAL_BLUE, 2)
 end
 
 function ParserChecker.addCheck(Parser)
 	if parserCoroutine then
-		Console.error("Can't start other check, while one is active, try again later", 2)
+		logger:error("Can't start other check, while one is active, try again later", 2)
 	else
 		parserCoroutine =
 			coroutine.create(

@@ -20,6 +20,8 @@ local listDirectory = System.listDirectory
 local doesDirExist = System.doesDirExist
 local deleteFile = System.deleteFile
 
+local logger = create_logger("parser")
+
 ---@param Name string
 ---@param Link string
 ---@param Lang string
@@ -46,7 +48,7 @@ function Parser:new(Name, Link, Lang, ID, Version)
 		p.isChanged = 2
 	end
 	local message = 'Parser "' .. Name .. '" ' .. (parserTable[ID] and "Updated!" or "Loaded!") .. "!"
-	Console.write(message)
+	logger:info(message)
 	parserTable[ID] = p
 	is_parsers_list_updated = true
 	return p

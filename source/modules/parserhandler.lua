@@ -6,6 +6,8 @@ List of links to images of their chapter pages
 ]]
 ParserManager = {}
 
+local logger = create_logger("parserhandler")
+
 local order = {}
 
 local currentTask = nil
@@ -41,7 +43,7 @@ function ParserManager.update()
 				currentTask = nil
 			end
 			if not _ then
-				Console.error(isSafeToleave)
+				logger:error(isSafeToleave)
 			end
 		end
 	end
@@ -61,7 +63,7 @@ function ParserManager.getMangaListAsync(mode, parser, i, Table, data, tag_data)
 	if not parser or uniques[Table] then
 		return
 	end
-	Console.write("Task created")
+	logger:info("Task created")
 	if mode == "Search" then
 		data = data:gsub("%%", "%%%%25"):gsub("!", "%%%%21"):gsub("#", "%%%%23"):gsub("%$", "%%%%24"):gsub("&", "%%%%26"):gsub("'", "%%%%27"):gsub("%(", "%%%%28"):gsub("%)", "%%%%29"):gsub("%*", "%%%%2A"):gsub("%+", "%%%%2B"):gsub(",", "%%%%2C"):gsub("%.", "%%%%2E"):gsub("/", "%%%%2F"):gsub(" ", "%+")
 	end
@@ -72,37 +74,37 @@ function ParserManager.getMangaListAsync(mode, parser, i, Table, data, tag_data)
 				if parser.getPopularManga then
 					parser:getPopularManga(i, Table)
 				else
-					Console.write(parser.Name .. " doesn't support getPopularManga function", COLOR_GRAY)
+					logger:info(parser.Name .. " doesn't support getPopularManga function", COLOR_GRAY)
 				end
 			elseif mode == "Latest" then
 				if parser.getLatestManga then
 					parser:getLatestManga(i, Table)
 				else
-					Console.write(parser.Name .. " doesn't support getLatestManga function", COLOR_GRAY)
+					logger:info(parser.Name .. " doesn't support getLatestManga function", COLOR_GRAY)
 				end
 			elseif mode == "Alphabet" then
 				if parser.getAZManga then
 					parser:getAZManga(i, Table)
 				else
-					Console.write(parser.Name .. " doesn't support getAZManga function", COLOR_GRAY)
+					logger:info(parser.Name .. " doesn't support getAZManga function", COLOR_GRAY)
 				end
 			elseif mode == "ByLetter" then
 				if parser.getLetterManga then
 					parser:getLetterManga(i, Table, CatalogModes.getLetter())
 				else
-					Console.write(parser.Name .. " doesn't support getLetterManga function", COLOR_GRAY)
+					logger:info(parser.Name .. " doesn't support getLetterManga function", COLOR_GRAY)
 				end
 			elseif mode == "ByTag" then
 				if parser.getTagManga then
 					parser:getTagManga(i, Table, CatalogModes.getTag())
 				else
-					Console.write(parser.Name .. " doesn't support getTagManga function", COLOR_GRAY)
+					logger:info(parser.Name .. " doesn't support getTagManga function", COLOR_GRAY)
 				end
 			elseif mode == "Search" then
 				if parser.searchManga then
 					parser:searchManga(data, i, Table, tag_data)
 				else
-					Console.write(parser.Name .. " doesn't support searchManga function", COLOR_GRAY)
+					logger:info(parser.Name .. " doesn't support searchManga function", COLOR_GRAY)
 				end
 			end
 		end,
@@ -377,7 +379,7 @@ function ParserManager.updateParserList(Table, Insert)
 				if doesFileExist(path2row) then
 					local suc, err = pcall(dofile, path2row)
 					if not suc then
-						Console.error("Cant load " .. path2row .. ":" .. err)
+						logger:error("Cant load " .. path2row .. ":" .. err)
 					end
 				end
 			end

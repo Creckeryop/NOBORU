@@ -5,6 +5,8 @@ Image = {
 	end
 }
 
+local logger = create_logger("image")
+
 local function setmt__gc(t, mt)
 	local prox = newproxy(true)
 	getmetatable(prox).__gc = function()
@@ -46,7 +48,7 @@ function Image:free()
 		return
 	end
 	Graphics.freeImage(self.e)
-	Console.write("Freed!")
+	logger:info("Freed!")
 	self.e = nil
 	self.Type = "table"
 	textureMemoryUsed = textureMemoryUsed - self.Memory

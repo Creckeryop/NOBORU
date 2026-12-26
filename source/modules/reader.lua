@@ -1,5 +1,7 @@
 Reader = {}
 
+local logger = create_logger("reader")
+
 local CreatePoint = CreatePoint
 
 local allPages = {
@@ -91,8 +93,8 @@ local function gesture_touch_input(touch, oldtouch, page)
 						}
 					end
 					touchMode = TOUCH_LOCK
-					Console.write(gestureZoom.Zoom)
-					Console.write(allPages[allPages.Page].Zoom)
+					logger:info(gestureZoom.Zoom)
+					logger:info(allPages[allPages.Page].Zoom)
 					update_last = false
 					lastClickPoint = {x = -100, y = -100}
 				end
@@ -182,7 +184,7 @@ local function deletePageImage(page)
 			end
 		end
 		allPages[page].Image = nil
-		Console.write("Removed " .. tostring(page))
+		logger:info("Removed " .. tostring(page))
 	else
 		ParserManager.remove(allPages[page])
 		Threads.remove(allPages[page])
@@ -897,7 +899,7 @@ function Reader.update()
 	if currentState == STATE_LOADING then
 		if Chapters[currentChapterNumber].Pages.Done then
 			if #Chapters[currentChapterNumber].Pages == 0 then
-				Console.error("Error loading chapter")
+				logger:error("Error loading chapter")
 				ParserManager.remove((((Chapters or {})[currentChapterNumber or 0] or {}).Pages) or 0)
 				collectgarbage("collect")
 				if Threads.netActionUnSafe(Network.isWifiEnabled) then
@@ -1067,7 +1069,7 @@ function Reader.update()
 				if orientation == "Horizontal" then
 					if is_down then
 						page.Width, page.Height, page.x, page.y = Image.Width, Image.Height, 480, 272 + i * 544
-						Console.write("Added " .. allPages.Page + i)
+						logger:info("Added " .. allPages.Page + i)
 						if autozoom == "Smart" then
 							if page.Width < page.Height then
 								page.Zoom = 960 / page.Width
@@ -1099,7 +1101,7 @@ function Reader.update()
 						page.start_Zoom = page.Zoom
 					else
 						page.Width, page.Height, page.x, page.y = Image.Width, Image.Height, 480 + i * 960, 272
-						Console.write("Added " .. allPages.Page + i)
+						logger:info("Added " .. allPages.Page + i)
 						if autozoom == "Smart" then
 							if page.Width > page.Height then
 								page.Zoom = 544 / page.Height
@@ -1131,7 +1133,7 @@ function Reader.update()
 				elseif orientation == "Vertical" then
 					if is_down then
 						page.Width, page.Height, page.x, page.y = Image.Width, Image.Height, 480 - i * 960, 272
-						Console.write("Added " .. allPages.Page + i)
+						logger:info("Added " .. allPages.Page + i)
 						if autozoom == "Smart" then
 							if page.Width > page.Height then
 								page.Zoom = 960 / page.Height
@@ -1163,7 +1165,7 @@ function Reader.update()
 						page.start_Zoom = page.Zoom
 					else
 						page.Width, page.Height, page.x, page.y = Image.Width, Image.Height, 480, 272 + i * 544
-						Console.write("Added " .. allPages.Page + i)
+						logger:info("Added " .. allPages.Page + i)
 						if autozoom == "Smart" then
 							if page.Width > page.Height then
 								page.Zoom = 960 / page.Height
@@ -1621,7 +1623,7 @@ end
 function Reader.loadChapter(chapter)
 	currentState = STATE_LOADING
 	if not Chapters[chapter] then
-		Console.error("Error loading chapter")
+		logger:error("Error loading chapter")
 		exit()
 		return
 	end
@@ -1680,7 +1682,7 @@ end
 
 function Reader.load(chapters, num)
 	if not chapters[1] then
-		Console.error("Error loading chapter")
+		logger:error("Error loading chapter")
 		AppMode = MENU
 		return
 	end

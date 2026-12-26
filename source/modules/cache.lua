@@ -1,5 +1,7 @@
 Cache = {}
 
+local logger = create_logger("cache")
+
 local CACHE_INFO_PATH = "ux0:data/noboru/cache/info.txt"
 
 local data = {}
@@ -319,7 +321,7 @@ function Cache.loadChapters(manga, skipHiding)
 					return newChaptersList
 				end
 			else
-				Console.error(newChaptersList)
+				logger:error(newChaptersList)
 			end
 		end
 	end

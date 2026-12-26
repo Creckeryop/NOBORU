@@ -1,5 +1,7 @@
 Threads = {}
 
+local logger = create_logger("net")
+
 local IMAGE_CACHE_PATH = "ux0:data/noboru/temp/cache.image"
 
 local orderList = {}
@@ -47,7 +49,7 @@ function Threads.update()
 		local new_order = {}
 		for i = 1, #orderList do
 			if orderList[i].Type == "Skip" then
-				Console.write("NET: Skip", Color.new(255, 255, 0))
+				logger:info("NET: Skip", Color.new(255, 255, 0))
 			else
 				new_order[#new_order + 1] = orderList[i]
 			end
@@ -62,7 +64,7 @@ function Threads.update()
 			if currentTask.Link then
 				Network.requestStringAsync(currentTask.Link, USERAGENT, currentTask.HttpMethod, currentTask.PostData, currentTask.ContentType, currentTask.Cookie, currentTask.Header1, currentTask.Header2, currentTask.Header3, currentTask.Header4, "", currentTask.Proxy, currentTask.ProxyAuth)
 			else
-				Console.error("No Link given or internet connection problem")
+				logger:error("No Link given or internet connection problem")
 				uniques[currentTask.UniqueKey] = nil
 				currentTask = nil
 			end
@@ -78,12 +80,12 @@ function Threads.update()
 						currentTask.Final = false
 					end
 				else
-					Console.error("No Path given")
+					logger:error("No Path given")
 					uniques[currentTask.UniqueKey] = nil
 					currentTask = nil
 				end
 			else
-				Console.error("No Link given or internet connection problem")
+				logger:error("No Link given or internet connection problem")
 				uniques[currentTask.UniqueKey] = nil
 				currentTask = nil
 			end
@@ -93,12 +95,12 @@ function Threads.update()
 				if currentTask.Path then
 					System.extractZipAsync(currentTask.Path, currentTask.DestPath)
 				else
-					Console.error("No Path given")
+					logger:error("No Path given")
 					uniques[currentTask.UniqueKey] = nil
 					currentTask = nil
 				end
 			else
-				Console.error("No DestPath given")
+				logger:error("No DestPath given")
 				uniques[currentTask.UniqueKey] = nil
 				currentTask = nil
 			end
@@ -108,26 +110,26 @@ function Threads.update()
 					if currentTask.Path then
 						System.extractFromZipAsync(currentTask.Path, currentTask.Extract, currentTask.DestPath)
 					else
-						Console.error("No Path given")
+						logger:error("No Path given")
 						uniques[currentTask.UniqueKey] = nil
 						currentTask = nil
 					end
 				else
-					Console.error("No DestPath given")
+					logger:error("No DestPath given")
 					uniques[currentTask.UniqueKey] = nil
 					currentTask = nil
 				end
 			else
-				Console.error("No Extract file path given")
+				logger:error("No Extract file path given")
 				uniques[currentTask.UniqueKey] = nil
 				currentTask = nil
 			end
 		end
 		if currentTask then
-			Console.write(string.format("NET: #%s %s", 4 - currentTask.Retry, currentTask.Link or currentTask.Path or currentTask.UniqueKey), Color.new(0, 255, 0))
+			logger:info(string.format("NET: #%s %s", 4 - currentTask.Retry, currentTask.Link or currentTask.Path or currentTask.UniqueKey), Color.new(0, 255, 0))
 		end
 	else
-		Console.write("(" .. currentTask.Type .. ")" .. (currentTask.Link or currentTask.Path or currentTask.UniqueKey), Color.new(0, 255, 0))
+		logger:info("(" .. currentTask.Type .. ")" .. (currentTask.Link or currentTask.Path or currentTask.UniqueKey), Color.new(0, 255, 0))
 		local saveFunction = function()
 			TRASH.Type = currentTask.Type
 			TRASH.Link = currentTask.Link
@@ -137,7 +139,7 @@ function Threads.update()
 				if len > 0 then
 					bytes = bytes + len
 					if len < 100 then
-						Console.write("NET:" .. currentTask.Table[currentTask.Index])
+						logger:info("NET:" .. currentTask.Table[currentTask.Index])
 					end
 				end
 			elseif currentTask.Type == "Image" then
@@ -148,22 +150,22 @@ function Threads.update()
 						if currentTask.Type == "ImageDownload" then
 							error("Redownloading file")
 						elseif currentTask.Type == "Image" then
-							Console.error("File you loading isn't picture")
+							logger:error("File you loading isn't picture")
 							uniques[currentTask.UniqueKey] = nil
 							currentTask = nil
 							return
 						end
 					end
-					Console.write(Width .. "x" .. Height .. " Image got")
+					logger:info(Width .. "x" .. Height .. " Image got")
 					if img2bytes(Width, Height, 1) > Graphics.getFreeMemory() and Height <= 4096 and Height / Width <= 2 then
-						Console.error("No enough memory to load image")
+						logger:error("No enough memory to load image")
 						uniques[currentTask.UniqueKey] = nil
 						currentTask = nil
 					else
 						if Height > 4096 and Height / Width > 2 and not currentTask.MaxHeight then
 							if img2bytes(Width, Height, 1) > Graphics.getFreeMemory() then
 								if img2bytes(Width, Height, 2) > Graphics.getFreeMemory() then
-									Console.error("No enough memory to load image")
+									logger:error("No enough memory to load image")
 									uniques[currentTask.UniqueKey] = nil
 									currentTask = nil
 								else
@@ -184,7 +186,7 @@ function Threads.update()
 									Parts = math.ceil(Height / 4096)
 								}
 							end
-							Console.write(currentTask.Image.Parts)
+							logger:info(currentTask.Image.Parts)
 							currentTask.Type = "ImageLoadTable"
 						else
 							local scale = 1
@@ -231,7 +233,7 @@ function Threads.update()
 					if currentTask.Type == "ImageDownload" then
 						error("(Image)File not found")
 					elseif currentTask.Type == "Image" then
-						Console.error("(Image)File not found")
+						logger:error("(Image)File not found")
 						uniques[currentTask.UniqueKey] = nil
 						currentTask = nil
 						return
@@ -261,7 +263,7 @@ function Threads.update()
 					end
 					currentTask.Final = true
 				else
-					Console.error("(ImageLoad)File not found")
+					logger:error("(ImageLoad)File not found")
 				end
 			elseif currentTask.Type == "ImageLoadTable" then
 				if not currentTask.Image.i then
@@ -289,7 +291,7 @@ function Threads.update()
 					if not currentTask.Table[currentTask.Index][currentTask.Image.i] then
 						error("error with part function")
 					else
-						Console.write(string.format("Got %s image", currentTask.Image.i))
+						logger:info(string.format("Got %s image", currentTask.Image.i))
 					end
 				else
 					currentTask.Final = true
@@ -303,7 +305,7 @@ function Threads.update()
 					Height = currentTask.Image.RealHeight - (currentTask.Image.i) * Height
 				end
 				if currentTask.Image.i < currentTask.Image.Parts then
-					Console.write(string.format("Getting %s %sx%s Image", sliceHeight * currentTask.Image.i, currentTask.Image.RealWidth, Height))
+					logger:info(string.format("Getting %s %sx%s Image", sliceHeight * currentTask.Image.i, currentTask.Image.RealWidth, Height))
 					Graphics.loadPartImageAsync(currentTask.Path, 0, sliceHeight * currentTask.Image.i, currentTask.Image.RealWidth, Height)
 				else
 					uniques[currentTask.UniqueKey] = nil
@@ -317,7 +319,7 @@ function Threads.update()
 					closeFile(handle)
 				end
 			elseif currentTask.Type == "Skip" then
-				Console.error("WOW HOW THAT HAPPENED?")
+				logger:error("WOW HOW THAT HAPPENED?")
 			end
 			uniques[currentTask.UniqueKey] = nil
 			currentTask = nil
@@ -328,7 +330,7 @@ function Threads.update()
 			if currentTask == nil then
 				if tempTask.OnComplete then
 					tempTask.OnComplete()
-					Console.write("OnComplete executing for " .. tempTask.Type .. " " .. (tempTask.Link or tempTask.Path or tempTask.UniqueKey))
+					logger:info("OnComplete executing for " .. tempTask.Type .. " " .. (tempTask.Link or tempTask.Path or tempTask.UniqueKey))
 				end
 				if tempTask.Final then
 					if tempTask.OnFinalComplete then
@@ -337,7 +339,7 @@ function Threads.update()
 				end
 			end
 		elseif currentTask ~= nil then
-			Console.error("NET: " .. err)
+			logger:error("NET: " .. err)
 			currentTask.Retry = currentTask.Retry - 1
 			if currentTask.Retry > 0 and currentTask.Table ~= TRASH then
 				table.insert(orderList, currentTask)
@@ -349,12 +351,12 @@ function Threads.update()
 	end
 	if TRASH.Garbadge then
 		if TRASH.Type == "ImageLoad" then
-			Console.write("NET:(Freeing Image)", Color.new(255, 0, 255))
+			logger:info("NET:(Freeing Image)", Color.new(255, 0, 255))
 			if TRASH.Garbadge and TRASH.Garbadge.free then
 				TRASH.Garbadge:free()
 			end
 		elseif TRASH.Type == "ImageLoadTable2" then
-			Console.write("NET:(Freeing Table Image)", Color.new(255, 0, 255))
+			logger:info("NET:(Freeing Table Image)", Color.new(255, 0, 255))
 			if TRASH.Garbadge and TRASH.Garbadge.free then
 				TRASH.Garbadge:free()
 			end

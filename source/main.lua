@@ -1,4 +1,6 @@
-load_module("image")
+require("utils")
+local logger = create_logger("main")
+require("image")
 local logo = Image:new(Graphics.loadImage("app0:assets/images/logo.png"))
 
 Graphics.initBlend()
@@ -11,36 +13,34 @@ Graphics.termBlend()
 local doesDirExist = System.doesDirExist
 local listDirectory = System.listDirectory
 local createDirectory = System.createDirectory
-load_module("utils")
-load_module("globals")
-load_module("browser")
-load_module("customsettings")
-load_module("customcovers")
-load_module("catalogmodes")
-load_module("changes")
-load_module("conmessage")
-load_module("selector")
-load_module("console")
-load_module("language")
-load_module("themes")
-load_module("loading")
-load_module("net")
-load_module("parserhandler")
-load_module("settings")
-load_module("shelf")
-load_module("parser")
-load_module("catalogs")
-load_module("extra")
-load_module("details")
-load_module("menu")
-load_module("panel")
-load_module("notifications")
-load_module("debug")
-load_module("chsaver")
-load_module("cache")
-load_module("reader")
-load_module("import")
-load_module("parserchecker")
+require("globals")
+require("browser")
+require("customsettings")
+require("customcovers")
+require("catalogmodes")
+require("changes")
+require("conmessage")
+require("selector")
+require("language")
+require("themes")
+require("loading")
+require("net")
+require("parserhandler")
+require("settings")
+require("shelf")
+require("parser")
+require("catalogs")
+require("extra")
+require("details")
+require("menu")
+require("panel")
+require("notifications")
+require("debugmod")
+require("chsaver")
+require("cache")
+require("reader")
+require("import")
+require("parserchecker")
 
 os = nil
 debug = nil
@@ -70,7 +70,7 @@ if doesDirExist("ux0:data/noboru/parsers") then
 				end
 			)
 			if not suc then
-				Console.error("Can't load " .. path .. ":" .. err)
+				logger:error("Can't load " .. path .. ":" .. err)
 			end
 		end
 	end
@@ -90,7 +90,7 @@ local function preloadData()
 	coroutine.yield("Loading settings")
 	local suc, err = pcall(Settings.load, Settings)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	if not Settings.SkipFontLoad then
 		local loadFontString = '1234567890AaBbCcDdEeFf\nGgHhIiJjKkLlMmNnOoPpQqRr\nSsTtUuVvWwXxYyZzАаБб\nВвГгДдЕеЁёЖжЗзИиЙйКкЛлМм\nНнОоПпРрСсТтУуФфХхЦцЧчШшЩщ\nЫыЪъЬьЭэЮюЯя!@#$%^&*()\n_+-=[]"\\/.,{}:;\'|? №~<>`\r—'
@@ -108,38 +108,38 @@ local function preloadData()
 	coroutine.yield("Loading cache, checking existing data")
 	suc, err = pcall(Cache.load)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	coroutine.yield("Loading history")
 	suc, err = pcall(Cache.loadHistory)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	coroutine.yield("Loading library")
 	suc, err = pcall(Shelf.load)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	coroutine.yield("Checking saved chapters")
 	suc, err = pcall(ChapterSaver.load)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	coroutine.yield("Loading custom covers")
 	suc, err = pcall(CustomCovers.load)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	Menu.setMode("LIBRARY")
 	Panel.show()
 	coroutine.yield("Checking for update")
 	suc, err = pcall(SettingsFunctions.CheckUpdate)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 	suc, err = pcall(SettingsFunctions.CheckDonators)
 	if not suc then
-		Console.error(err)
+		logger:error(err)
 	end
 end
 
@@ -164,7 +164,7 @@ while coroutine.status(f) ~= "dead" do
 		_, text, prog = coroutine.resume(f)
 	until Timer.getTime(LoadingTimer) > 8
 	if not _ then
-		Console.error(text)
+		logger:error(text)
 	end
 	if text then
 		Font.print(FONT16, 960 / 2 - Font.getTextWidth(FONT16, text) / 2, 272 + 172 / 2 + 10, text, Color.new(100, 100, 100))

@@ -1,4 +1,6 @@
 CatalogModes = {}
+
+local logger = create_logger("catalogmodes")
 local status = "END"
 
 local fade = 0
@@ -444,7 +446,7 @@ function CatalogModes.update()
 		if Keyboard.getState() ~= RUNNING then
 			if Keyboard.getState() == FINISHED then
 				local data = Keyboard.getInput()
-				Console.write('Searching for "' .. data .. '"')
+				logger:info('Searching for "' .. data .. '"')
 				Catalogs.terminate()
 				for i = 1, #modes do
 					if modes[i] == "Search" then

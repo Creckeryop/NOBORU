@@ -1,4 +1,6 @@
 ChapterSaver = {}
+
+local logger = create_logger("chsaver")
 local allKeys = {}
 local orderList = {}
 local currentTask = nil
@@ -70,7 +72,7 @@ function ChapterSaver.update()
 					currentTask.page_count = var2
 				end
 			else
-				Console.error("Unknown error with saved chapters: " .. msg)
+				logger:error("Unknown error with saved chapters: " .. msg)
 				Downloading[currentTask.Key] = nil
 				are_saved_chapters_updated = false
 				currentTask = nil
@@ -114,7 +116,7 @@ function ChapterSaver.downloadChapter(chapter, silent)
 					coroutine.yield("update_count", 0, 0)
 				end
 				if #t < 1 then
-					Console.error("error getting pages")
+					logger:error("error getting pages")
 					retry_get_chptrs = retry_get_chptrs + 1
 					if retry_get_chptrs < 3 then
 						connection = Threads.netActionUnSafe(Network.isWifiEnabled)
@@ -124,7 +126,7 @@ function ChapterSaver.downloadChapter(chapter, silent)
 						while ConnectMessage.isActive() do
 							coroutine.yield(true)
 						end
-						Console.error("retrying")
+						logger:error("retrying")
 					end
 				else
 					break
@@ -161,7 +163,7 @@ function ChapterSaver.downloadChapter(chapter, silent)
 					if doesFileExist(FolderPath .. k .. "/" .. i .. ".image") then
 						local size = System.getPictureResolution(FolderPath .. k .. "/" .. i .. ".image")
 						if not size or size <= 0 then
-							Console.error("error loading picture for " .. k .. " " .. i)
+							logger:error("error loading picture for " .. k .. " " .. i)
 							retry = retry + 1
 							if retry < 3 then
 								connection = Threads.netActionUnSafe(Network.isWifiEnabled)
@@ -171,13 +173,13 @@ function ChapterSaver.downloadChapter(chapter, silent)
 								while ConnectMessage.isActive() do
 									coroutine.yield(true)
 								end
-								Console.error("retrying")
+								logger:error("retrying")
 							end
 						else
 							break
 						end
 					else
-						Console.error("download of " .. k .. "/" .. i .. ".image failed")
+						logger:error("download of " .. k .. "/" .. i .. ".image failed")
 						retry = retry + 1
 						if retry < 3 then
 							connection = Threads.netActionUnSafe(Network.isWifiEnabled)
@@ -187,7 +189,7 @@ function ChapterSaver.downloadChapter(chapter, silent)
 							while ConnectMessage.isActive() do
 								coroutine.yield(true)
 							end
-							Console.error("retrying")
+							logger:error("retrying")
 						end
 					end
 					coroutine.yield(true)
@@ -405,7 +407,7 @@ function ChapterSaver.importManga(path)
 					)
 					local is_contain_images = false
 					for _, file in ipairs(zipDir) do
-						Console.write(file.name)
+						logger:info(file.name)
 						if file.name:find("%.jpeg$") or file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.bmp$")  or file.name:find("%.gif$") or file.name:find("%.webp$") then
 							if not is_cover_loaded then
 								extractFromZip(path .. "/" .. pack.name, file.name, "ux0:data/noboru/cache/" .. mk .. "/cover.image")
@@ -458,7 +460,7 @@ function ChapterSaver.importManga(path)
 				)
 				local is_cover_loaded = false
 				for _, file in ipairs(zipDir) do
-					Console.write(file.name)
+					logger:info(file.name)
 					if file.name:find("%.jpeg$") or file.name:find("%.jpg$") or file.name:find("%.png$") or file.name:find("%.bmp$") or file.name:find("%.gif$") or file.name:find("%.webp$") then
 						extractFromZip(path, file.name, "ux0:data/noboru/cache/" .. mk .. "/cover.image")
 						is_cover_loaded = true

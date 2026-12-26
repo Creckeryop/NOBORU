@@ -408,7 +408,7 @@ local JSON
 do
 	local utf8_sub = string.sub
 	string.sub = raw_string_sub
-	JSON = dofile("app0:libs/json.lua")
+	JSON = require 'json'
 	string.sub = utf8_sub
 end
 
@@ -436,4 +436,13 @@ function encode_json(value)
 		error(result, 0)
 	end
 	return result
+end
+
+local Logger = require 'logger'
+
+---Creates logger
+---@param name string
+---@return Logger
+function create_logger(name)
+    return Logger.new(name)
 end

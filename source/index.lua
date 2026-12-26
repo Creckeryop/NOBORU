@@ -1,3 +1,7 @@
+package.path = "app0:?.lua;app0:libs/?.lua;app0:modules/?.lua"
+
+local logger = require("logger").new("index")
+
 local doesDirExist = System.doesDirExist
 local listDirectory = System.listDirectory
 local deleteFile = System.deleteFile
@@ -29,15 +33,11 @@ local function removeDirectory(path)
 				removeDirectory(path .. "/" .. f.name)
 			else
 				deleteFile(path .. "/" .. f.name)
-				if Console then
-					Console.write("Delete " .. path .. "/" .. f.name)
-				end
+				logger:info("Delete " .. path .. "/" .. f.name)
 			end
 		end
 		deleteDirectory(path)
-		if Console then
-			Console.write("Delete " .. path)
-		end
+		logger:info("Delete " .. path)
 	end
 end
 
@@ -50,11 +50,6 @@ end
 
 System.removeApp = nil
 System.checkApp = nil
-
-local df = dofile
-function load_module(str)
-	df("app0:modules/" .. str .. ".lua")
-end
 
 local suc, err = xpcall(dofile, debug.traceback, "app0:main.lua")
 if not suc then
