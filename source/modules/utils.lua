@@ -408,7 +408,7 @@ local JSON
 do
 	local utf8_sub = string.sub
 	string.sub = raw_string_sub
-	JSON = dofile("app0:assets/libs/vendor/json.lua")
+	JSON = dofile("app0:libs/json.lua")
 	string.sub = utf8_sub
 end
 

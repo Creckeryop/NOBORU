@@ -37,7 +37,7 @@ test(
 				return "Russian"
 			end
 		}
-		dofile("../source/assets/libs/language.lua")
+		dofile("../source/modules/language.lua")
 		Language.Default = nil
 		local tabs = {}
 		for name, Lang in pairs(Language) do
@@ -87,9 +87,9 @@ test(
 				return "Russian"
 			end
 		}
-		dofile("../source/assets/libs/utils.lua")
-		dofile("../source/assets/libs/language.lua")
-		dofile("../source/assets/libs/settings.lua")
+		dofile("../source/modules/utils.lua")
+		dofile("../source/modules/language.lua")
+		dofile("../source/modules/settings.lua")
 		Language.Default = nil
 		local list = Settings.list()
 		for name, Lang in pairs(Language) do
@@ -142,10 +142,10 @@ test(
 				return "Russian"
 			end
 		}
-		dofile("../source/assets/libs/language.lua")
-		dofile("../source/assets/libs/settings.lua")
+		dofile("../source/modules/language.lua")
+		dofile("../source/modules/settings.lua")
 		Language.Default = nil
-		local files = scandir("../source/assets/libs/")
+		local files = scandir("../source/modules/")
 		local blacklist = {"language.lua", ".", ".."}
 		for i = 1, #blacklist do
 			local b = blacklist[i]
@@ -158,7 +158,7 @@ test(
 		end
 		for i = 1, #files do
 			local file = files[i]
-			local content = lines_from("../source/assets/libs/" .. file)
+			local content = lines_from("../source/modules/" .. file)
 			local a = 0
 			for k in content:gmatch("(Language%[%s-Settings.Language%s-%][%.A-Za-z_]+)") do
 				for lang, _ in pairs(Language) do
@@ -181,7 +181,7 @@ test(
 	function()
 		local success = true
 		System = {}
-		dofile("../source/assets/libs/utils.lua")
+		dofile("../source/modules/utils.lua")
 		print("Checking table.next")
 		if table.next("a", {"a", "b", "c"}) ~= "b" then
 			error('error table.next("a", {"a", "b", "c"})')
