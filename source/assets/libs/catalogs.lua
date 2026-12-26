@@ -1023,8 +1023,6 @@ function Catalogs.draw()
 				elseif task == "ShowAuthor" then
 					Font.print(FONT16, 225, y - 44, "@creckeryop", COLOR_SUBFONT)
 					Font.print(FONT16, 225, y - 24, "Email: didager@ya.ru", COLOR_ROYAL_BLUE)
-				elseif task == "SupportDev" then
-					Font.print(FONT16, 225, y - 44, "https://paypal.me/creckeryop", COLOR_SUBFONT)
 				elseif task == "ShowVersion" then
 					Font.print(FONT16, 225, y - 44, Settings.Version, COLOR_SUBFONT)
 				elseif task == "ReaderDirection" then

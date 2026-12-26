@@ -200,7 +200,6 @@ local settingsListTree = {
 		"ShowVersion",
 		"CheckUpdate",
 		"ShowAuthor",
-		"SupportDev",
 		"DonatorsList",
 		"Translators",
 		DonatorsList = {}
@@ -627,7 +626,7 @@ SettingsFunctions = {
 				"CheckDonators",
 				{
 					Type = "FileDownload",
-					Link = "https://creckeryop.github.io/DONATIONS.md",
+					Link = "https://raw.githubusercontent.com/Creckeryop/NOBORU/refs/heads/master/DONATIONS.md",
 					Path = "ux0:data/noboru/donators"
 				}
 			)
