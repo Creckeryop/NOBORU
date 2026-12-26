@@ -16,7 +16,9 @@ Application for PlayStation Vita to read manga or comics<br>
 * Full-Touch support (MultiTouch, Swipes, Double-Tap, etc.)
 * Manga / Comics tracking
 * Support of longpages without downscaling (downscales only if no enough vram)
-* Support of formats such as: .ZIP .CBZ
+* Support of archive formats: .ZIP .CBZ .RAR .CBR
+* Support of image formats: .JPG .JPEG .PNG .BMP .GIF .WEBP
+* Experimental animated GIF / WebP playback
 * Multi-language (English, Russian, Spanish, Vietnamese, Italian, French, Turkish, Portuguese (Brazil), Traditional and Simplified Chinese, Romanian, Polish, German, Japanese)
 * Offline mode (if you forgot to track manga / comics you downloaded, check history tab, and don't clear cache)
 * Advanced search (Filters, Tags, etc.)
@@ -54,17 +56,15 @@ You can just delete `noboru` folder to reset all settings
 So if you want to add your manga to library, you have four ways:
 * You can import folder with images
 * You can import folder with folders with images
-* You can import folder with (.cbz, .zip) files
-* You can import one (.cbz, .zip) file
+* You can import folder with (.cbz, .zip, .cbr, .rar) files
+* You can import one (.cbz, .zip, .cbr, .rar) file
 
-Also if you want to read .cbz file directly you can just open file in import section<br><br>
-<b>Requirements to .cbz or .zip file:</b>
-* Names of images should end with .jpg .jpeg .png .bmp or .gif (webp not supported yet)
+Also if you want to read .cbz, .zip, .cbr or .rar file directly you can just open file in import section<br><br>
+<b>Requirements to .cbz, .zip, .cbr or .rar file:</b>
+* Names of images should end with .jpg .jpeg .png .bmp .gif or .webp
 
 <b>Requirements to folders:</b>
 * No extra (non-image) files
-
-CBR not supported (I'm working to find the way to support RAR archives, some images brakes and I just can't add that on this moment)
 ## Backup
 If you want to backup, here's what you can backup
 |Files|What saves|
@@ -92,7 +92,7 @@ If you want to backup, here's what you can backup
 - **Image is loading at the same speed as when downloading from network, is it broken?**
     - It is not broken, if you download chapters at the same time with reading. Image loading and downloading working in the one-thread mode. And your page that you are reading putted in queue, but if first task in queue is active, app can't cancel it not to corrupt data. That's why it is happening. If i will find a way to make it faster, i will make it faster.
 - **Reader doesn't load some images**
-    - Please create Issue and describe how you have come to this (Parser you used, Manga, Chapter and page). This app supports only JPEG, BMP and PNG formats. Make sure that image that you load isn't a gif or else. You can check network address through debug console.
+    - Please create Issue and describe how you have come to this (Parser you used, Manga, Chapter and page). This app supports JPEG, PNG, BMP, GIF and WebP formats. Animated GIF / WebP playback can be enabled in settings (experimental). You can check network address through debug console.
 - **I downloaded app and can't see any catalogs**
     - Go to Catalog tab -> Press Triangle. This will update catalogs list.
 - **How to setup proxy?**
