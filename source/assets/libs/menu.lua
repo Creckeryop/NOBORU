@@ -26,7 +26,7 @@ HideIcon = Image:new(Graphics.loadImage("app0:assets/icons/hide.png"))
 DownloadIcon = Image:new(Graphics.loadImage("app0:assets/icons/download.png"))
 OptionsIcon = Image:new(Graphics.loadImage("app0:assets/icons/options.png"))
 
----@param mode string
+---@type string
 ---Menu mode
 local mode
 local downloadIndicatorValue = 0

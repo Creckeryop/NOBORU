@@ -28,8 +28,7 @@ local function getKey(manga)
 	return (manga.ParserID .. manga.Link):gsub("%p", "")
 end
 
----@param manga table
----@return string
+---@type fun(mode: table): string
 ---Gives key for a given `manga`
 Cache.getKey = getKey
 
