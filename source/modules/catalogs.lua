@@ -450,7 +450,7 @@ function Catalogs.input(oldpad, pad, oldtouch, touch)
 			ParserManager.updateCounters()
 		end
 	end
-	if slider.V ~= 0 or Controls.check(pad, SCE_CTRL_RTRIGGER) or Controls.check(pad, SCE_CTRL_LTRIGGER) or touch.x then
+	if slider.V ~= 0 or Controls.check(pad, SCE_CTRL_UP) or Controls.check(pad, SCE_CTRL_DOWN) or Controls.check(pad, SCE_CTRL_LEFT) or Controls.check(pad, SCE_CTRL_RIGHT) or Controls.check(pad, SCE_CTRL_RTRIGGER) or Controls.check(pad, SCE_CTRL_LTRIGGER) or touch.x then
 		Timer.reset(touchTimer)
 	end
 	if status == "MANGA" or status == "LIBRARY" or status == "HISTORY" then
@@ -620,6 +620,7 @@ function GenPanels()
 end
 
 function Catalogs.update()
+	local prevSliderY = slider.Y
 	if abs(slider.V) < 1 then
 		slider.V = 0
 	else
@@ -739,6 +740,9 @@ function Catalogs.update()
 		end
 		keyboardMode = "NONE"
 		Keyboard.clear()
+	end
+	if abs(slider.Y - prevSliderY) > 0.1 then
+		Timer.reset(touchTimer)
 	end
 end
 
