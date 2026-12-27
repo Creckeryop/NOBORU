@@ -919,7 +919,7 @@ function Catalogs.draw()
 						Font.print(FONT16, 225, y - 24, Language[Settings.Language].SETTINGS.PressAgainToAccept, COLOR_CRIMSON)
 					end
 				elseif task == "ReaderOrientation" then
-					Font.print(FONT16, 225, y - 44, Language[Settings.Language].READER[Settings.Orientation], COLOR_SUBFONT)
+					Font.print(FONT16, 225, y - 44, Language[Settings.Language].READER[Settings.Orientation] or Settings.Orientation, COLOR_SUBFONT)
 				elseif task == "PreferredCatalogLanguage" then
 					Font.print(FONT16, 225, y - 44, Language[Settings.Language].PARSERS[Settings.ParserLanguage] or Settings.ParserLanguage or "error_type", COLOR_SUBFONT)
 				elseif task == "ShowNSFW" then

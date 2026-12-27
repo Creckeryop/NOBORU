@@ -3,7 +3,7 @@ Settings = {
 	Theme = "Light",
 	Version = 0.911,
 	NSFW = false,
-	Orientation = "Horizontal",
+	Orientation = "Auto",
 	ZoomReader = "Smart",
 	DoubleTapReader = true,
 	PressEdgesToChangePage = false,
@@ -275,7 +275,7 @@ function settings.load()
 					setSetting(new, "NSFW", { true, false })
 				end
 				setSetting(new, "SkipFontLoad", { true, false })
-				setSetting(new, "Orientation", { "Horizontal", "Vertical" })
+				setSetting(new, "Orientation", { "Horizontal", "Vertical", "Auto" })
 				setSetting(new, "ZoomReader", { "Width", "Height", "Smart" })
 				setSetting(new, "ReaderDirection", { "LEFT", "RIGHT", "DOWN" })
 				setSetting(new, "KeyType", { "JP", "EU" })
@@ -537,7 +537,7 @@ SettingsFunctions = {
 		settings.HideInOffline = not settings.HideInOffline
 	end,
 	ReaderOrientation = function()
-		settings.Orientation = table.next(settings.Orientation, { "Horizontal", "Vertical" })
+		settings.Orientation = table.next(settings.Orientation, { "Horizontal", "Vertical", "Auto" })
 	end,
 	ZoomReader = function()
 		settings.ZoomReader = table.next(settings.ZoomReader, { "Width", "Height", "Smart" })

@@ -86,7 +86,7 @@ end
 ---Changes orientation settings for `manga`
 function CuSettings.changeOrientation(manga)
 	local key = getKey(manga)
-	customSettings[key].Orientation = table.next(customSettings[key].Orientation, {"Vertical", "Horizontal", "Default"})
+	customSettings[key].Orientation = table.next(customSettings[key].Orientation, {"Vertical", "Horizontal", "Auto", "Default"})
 	if resetToDefault(manga, key) then
 		save(manga, key)
 	end

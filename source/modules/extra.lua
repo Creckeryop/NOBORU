@@ -510,7 +510,7 @@ function Extra.draw()
 		for i = start, math.min(optionsListCount, start + 8) do
 			local optionText = Language[Settings.Language].SETTINGS[selectedExtraMenu[i]] or Language[Settings.Language].EXTRA[selectedExtraMenu[i]] or selectedExtraMenu[i]
 			if selectedExtraMenu[i] == "ReaderOrientation" then
-				optionText = optionText .. ": " .. Language[Settings.Language].READER[customSettings.Orientation]
+				optionText = optionText .. ": " .. (Language[Settings.Language].READER[customSettings.Orientation] or customSettings.Orientation)
 			elseif selectedExtraMenu[i] == "ReaderDirection" then
 				optionText = optionText .. ": " .. Language[Settings.Language].READER[customSettings.ReaderDirection]
 			elseif selectedExtraMenu[i] == "ZoomReader" then

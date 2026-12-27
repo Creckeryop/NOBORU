@@ -38,6 +38,12 @@ local startPage
 local orientation
 local is_down
 local autozoom
+local autoOrientation = false
+local orientationSetting = Settings.Orientation
+local sensorsAvailable = Controls.enableAccel ~= nil and Controls.readAccel ~= nil and Controls.disableAccel ~= nil
+local autoOrientationSensorEnabled = false
+local autoOrientationCandidate = nil
+local autoOrientationTimer = Timer.new()
 
 local hideCounterTimer = Timer.new()
 
@@ -142,6 +148,84 @@ local currentChapterNumber = 1
 local function updateMeasurements()
 	for i = 1, #allPages do
 		allPages[i].Zoom = nil
+	end
+end
+
+local function setAutoOrientationSensor(enabled)
+	if not sensorsAvailable then
+		return
+	end
+	enabled = enabled and true or false
+	if autoOrientationSensorEnabled == enabled then
+		return
+	end
+	if enabled then
+		Controls.enableAccel()
+	else
+		Controls.disableAccel()
+	end
+	autoOrientationSensorEnabled = enabled
+end
+
+local function applyOrientationSetting(configured)
+	orientationSetting = configured
+	autoOrientation = configured == "Auto" and sensorsAvailable or false
+	autoOrientationCandidate = nil
+	if orientation ~= "Horizontal" and orientation ~= "Vertical" then
+		orientation = "Horizontal"
+	end
+	if autoOrientation then
+		setAutoOrientationSensor(true)
+	else
+		setAutoOrientationSensor(false)
+		if configured == "Horizontal" or configured == "Vertical" then
+			orientation = configured
+		end
+	end
+end
+
+local AUTO_ORIENTATION_DELAY = 500
+
+local function updateAutoOrientation()
+	if not autoOrientation or not autoOrientationSensorEnabled then
+		return
+	end
+	local x, y, z = Controls.readAccel()
+	if not x or not y or not z then
+		return
+	end
+	local len = math.sqrt(x * x + y * y + z * z)
+	if len < 0.001 then
+		return
+	end
+	local ax, ay = math.abs(x) / len, math.abs(y) / len
+	local target = nil
+	if ax + ay > 0.5 then
+		if ax > ay * 1.5 then
+			target = "Vertical"
+		elseif ay > ax * 1.5 then
+			target = "Horizontal"
+		end
+	end
+	if not target or target == orientation then
+		autoOrientationCandidate = nil
+		return
+	end
+	if autoOrientationCandidate ~= target then
+		autoOrientationCandidate = target
+		Timer.reset(autoOrientationTimer)
+		return
+	end
+	if Timer.getTime(autoOrientationTimer) >= AUTO_ORIENTATION_DELAY then
+		autoOrientationCandidate = nil
+		orientation = target
+		currentPageOffset.x = 0
+		currentPageOffset.y = 0
+		velX, velY = 0, 0
+		dragVelX, dragVelY = 0, 0
+		touchMode = TOUCH_IDLE
+		updateMeasurements()
+		logger:info("Auto orientation: " .. orientation)
 	end
 end
 
@@ -284,6 +368,9 @@ local function changePage(page)
 end
 
 local function changeOrientation()
+	if orientationSetting == "Auto" then
+		return
+	end
 	orientation = table.next(orientation, {"Horizontal", "Vertical"})
 	updateMeasurements()
 end
@@ -414,6 +501,7 @@ local function exit()
 	}
 	ParserManager.remove((((Chapters or {})[currentChapterNumber or 0] or {}).Pages) or 0)
 	collectgarbage("collect")
+	setAutoOrientationSensor(false)
 	AppMode = MENU
 	ContextMenu = false
 	MenuFade = 0
@@ -892,6 +980,7 @@ end
 local counterShift = 0
 
 function Reader.update()
+	updateAutoOrientation()
 	if toggleContextMenu and Timer.getTime(ToggleContextMenuTimer) > 300 then
 		Timer.reset(chapterNameTickerTimer)
 		Timer.reset(mangaNameTickerTimer)
@@ -909,6 +998,7 @@ function Reader.update()
 				else
 					Notifications.push("Unknown error (No Connection?)")
 				end
+				setAutoOrientationSensor(false)
 				AppMode = MENU
 				return
 			end
@@ -1665,7 +1755,7 @@ function Reader.updateSettings()
 	if settings then
 		readDirection = settings.ReaderDirection == "Default" and Settings.ReaderDirection or settings.ReaderDirection
 		is_down = readDirection == "DOWN"
-		orientation = settings.Orientation == "Default" and Settings.Orientation or settings.Orientation
+		applyOrientationSetting(settings.Orientation == "Default" and Settings.Orientation or settings.Orientation)
 		autozoom = settings.ZoomReader == "Default" and Settings.ZoomReader or settings.ZoomReader
 	end
 	if old_read_dir == "LEFT" and readDirection ~= old_read_dir or (old_read_dir == "RIGHT" or old_read_dir == "DOWN") and readDirection == "LEFT" then
@@ -1697,14 +1787,15 @@ end
 function Reader.load(chapters, num)
 	if not chapters[1] then
 		logger:error("Error loading chapter")
+		setAutoOrientationSensor(false)
 		AppMode = MENU
 		return
 	end
 	local settings = CuSettings.load(chapters[1].Manga)
+	applyOrientationSetting(settings and (settings.Orientation == "Default" and Settings.Orientation or settings.Orientation) or Settings.Orientation)
 	if settings then
 		readDirection = settings.ReaderDirection == "Default" and Settings.ReaderDirection or settings.ReaderDirection
 		is_down = readDirection == "DOWN"
-		orientation = settings.Orientation == "Default" and Settings.Orientation or settings.Orientation
 		autozoom = settings.ZoomReader == "Default" and Settings.ZoomReader or settings.ZoomReader
 	end
 	Chapters = chapters
